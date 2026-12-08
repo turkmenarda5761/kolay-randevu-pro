@@ -1,1 +1,13 @@
-body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+.app-drag-bar {
+  -webkit-app-region: drag;
+}
+
+button, input, select, a, textarea {
+  -webkit-app-region: no-drag;
+}

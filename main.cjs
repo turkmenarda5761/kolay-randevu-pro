@@ -7,13 +7,20 @@ let mainWindow
 autoUpdater.autoDownload = false
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 900,
-    minHeight: 600,
+mainWindow = new BrowserWindow({
+    width: 1240,
+    height: 820,
+    minWidth: 960,
+    minHeight: 640,
     title: 'KolayRandevu Pro',
     autoHideMenuBar: true,
+    // Çerçeveyi gizle ama başlık overlay ile şık butonları koru:
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#ffffff', // Bembeyaz arka plan
+      symbolColor: '#334155', // Kapat/Küçült butonları
+      height: 38
+    },
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

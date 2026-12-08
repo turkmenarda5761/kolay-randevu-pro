@@ -3,21 +3,27 @@ import { supabase, isConfigured } from './supabaseClient'
 import {
   Calendar, Clock, Check, MessageCircle, Trash2, LogOut,
   Plus, Scissors, Users, TrendingUp, AlertCircle,
-  RotateCcw, Pencil, Lock, RefreshCw, Share2, Download
+  RotateCcw, Pencil, Lock, RefreshCw, Share2, Download,
+  CreditCard, Copy, Building2
 } from 'lucide-react'
 
 const ADMIN_WHATSAPP = '905546966057'
-const QUICK_TIMES = ['09:30', '10:30', '11:30', '13:00', '14:00', '15:30', '17:00', '18:30']
+const WORKING_HOURS = [
+  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+  '12:00', '13:00', '13:30', '14:00', '14:30', '15:00',
+  '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00'
+]
 
 function BrandLogo({ size = 'md' }) {
-  const box = size === 'lg' ? 'w-16 h-16 rounded-2xl' : 'w-10 h-10 rounded-xl'
-  const icon = size === 'lg' ? 'w-8 h-8' : 'w-5 h-5'
+  const box = size === 'lg' ? 'w-20 h-20 rounded-3xl' : 'w-10 h-10 rounded-xl'
+  const icon = size === 'lg' ? 'w-10 h-10' : 'w-5 h-5'
   return (
-    <div className={`${box} bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md relative shrink-0`}>
-      <Scissors className={`${icon} -rotate-12`} />
-      <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-400 border-2 border-white flex items-center justify-center text-[8px] font-black text-slate-900">
-        ✓
-      </span>
+    <div className={`${box} bg-gradient-to-tr from-violet-600 via-indigo-600 to-amber-400 p-[2px] shadow-xl shadow-indigo-500/20 relative shrink-0`}>
+      <div className="w-full h-full bg-slate-950 rounded-[inherit] flex items-center justify-center text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-transparent" />
+        <Scissors className={`${icon} -rotate-12 text-amber-400 relative z-10`} />
+        <span className="absolute bottom-1 right-1.5 text-[9px] font-black tracking-widest text-indigo-300">PRO</span>
+      </div>
     </div>
   )
 }
@@ -68,11 +74,15 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('appointments')
   const [business, setBusiness] = useState(null)
-  const [editingBizName, setEditingBizName] = useState(false)
-  const [bizNameInput, setBizNameInput] = useState('')
   const [services, setServices] = useState([])
   const [appointments, setAppointments] = useState([])
   const [loadingData, setLoadingData] = useState(false)
+
+  const [editBizModal, setEditBizModal] = useState(false)
+  const [formBizName, setFormBizName] = useState('')
+  const [formIban, setFormIban] = useState('')
+  const [formIbanName, setFormIbanName] = useState('')
+  const [formDeposit, setFormDeposit] = useState('150')
 
   const [appVersion, setAppVersion] = useState('')
   const [updateInfo, setUpdateInfo] = useState(null)
@@ -93,12 +103,14 @@ export default function App() {
 
   const [pubBusiness, setPubBusiness] = useState(null)
   const [pubServices, setPubServices] = useState([])
+  const [pubAppointments, setPubAppointments] = useState([])
   const [pubSelectedSvc, setPubSelectedSvc] = useState(null)
   const [pubName, setPubName] = useState('')
   const [pubPhone, setPubPhone] = useState('')
   const [pubDate, setPubDate] = useState(getTodayISO())
-  const [pubTime, setPubTime] = useState('10:00')
+  const [pubTime, setPubTime] = useState('')
   const [pubNote, setPubNote] = useState('')
+  const [pubCopiedIban, setPubCopiedIban] = useState(false)
   const [pubSuccess, setPubSuccess] = useState(false)
 
   useEffect(() => {
@@ -133,18 +145,30 @@ export default function App() {
   async function loadPublicData(userId) {
     setLoadingAuth(true)
     try {
-      const { data: biz } = await supabase.from('businesses').select('*').eq('id', userId).maybeSingle()
-      const { data: svcs } = await supabase.from('services').select('*').eq('user_id', userId)
+      const [{ data: biz }, { data: svcs }, { data: appts }] = await Promise.all([
+        supabase.from('businesses').select('*').eq('id', userId).maybeSingle(),
+        supabase.from('services').select('*').eq('user_id', userId),
+        supabase.from('appointments').select('appt_date, appt_time, status').eq('user_id', userId)
+      ])
       setPubBusiness(biz)
       setPubServices(svcs || [])
+      setPubAppointments(appts || [])
     } finally {
       setLoadingAuth(false)
     }
   }
 
+  const bookedTimesOnPubDate = useMemo(() => {
+    return pubAppointments
+      .filter((a) => a.appt_date === pubDate && a.status === 'pending')
+      .map((a) => a.appt_time)
+  }, [pubAppointments, pubDate])
+
   async function handlePublicBooking(e) {
     e.preventDefault()
     if (!pubSelectedSvc) { alert('Lütfen bir hizmet seçin.'); return }
+    if (!pubTime) { alert('Lütfen uygun bir saat seçin.'); return }
+
     const { error } = await supabase.from('appointments').insert({
       user_id: publicUserId,
       client_name: pubName.trim(),
@@ -153,10 +177,10 @@ export default function App() {
       price: pubSelectedSvc.price,
       appt_date: pubDate,
       appt_time: pubTime,
-      notes: pubNote.trim(),
+      notes: `${pubNote.trim() ? pubNote.trim() + ' | ' : ''}Kapora: ${pubBusiness?.deposit_price || 0} TL IBAN'a gönderildi bildirildi`,
       status: 'pending'
     })
-    if (error) { alert('Randevu oluşturulamadı: ' + error.message) } else { setPubSuccess(true) }
+    if (error) { alert('Hata: ' + error.message) } else { setPubSuccess(true) }
   }
 
   useEffect(() => {
@@ -179,6 +203,10 @@ export default function App() {
         biz = inserted
       }
       setBusiness(biz)
+      setFormBizName(biz.business_name || '')
+      setFormIban(biz.iban || '')
+      setFormIbanName(biz.iban_name || '')
+      setFormDeposit(String(biz.deposit_price || 150))
 
       if (checkSubscriptionValid(biz)) {
         const [{ data: svcData }, { data: apptData }] = await Promise.all([
@@ -215,18 +243,20 @@ export default function App() {
     finally { setAuthSubmitting(false) }
   }
 
-  async function saveBusinessName(e) {
+  async function handleSaveSettings(e) {
     e.preventDefault()
-    if (!business || !bizNameInput.trim()) return
-    const { data, error } = await supabase
-      .from('businesses')
-      .update({ business_name: bizNameInput.trim() })
-      .eq('id', business.id)
-      .select()
-      .single()
+    if (!business) return
+    const { data, error } = await supabase.from('businesses').update({
+      business_name: formBizName.trim(),
+      iban: formIban.trim(),
+      iban_name: formIbanName.trim(),
+      deposit_price: Number(formDeposit) || 0
+    }).eq('id', business.id).select().single()
+
     if (!error && data) {
       setBusiness(data)
-      setEditingBizName(false)
+      setEditBizModal(false)
+      alert('İşletme ve IBAN bilgileri güncellendi!')
     }
   }
 
@@ -373,117 +403,233 @@ export default function App() {
     </div>
   )
 
-  // AÇILIŞ ANİMASYONU (SPLASH SCREEN)
+  // SİNEMATİK AÇILIŞ ANİMASYONU
   if (showSplash && !publicUserId) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-700 via-violet-700 to-slate-900 flex flex-col items-center justify-center p-6 text-white select-none">
-        <div className="animate-bounce mb-4">
-          <BrandLogo size="lg" />
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white select-none relative overflow-hidden">
+        {/* NVİDİA TARZI SÜRÜKLENEBİLİR ÜST BANT */}
+        <div style={{ WebkitAppRegion: 'drag' }} className="absolute top-0 left-0 w-full h-9 z-50" />
+        
+        <div className="absolute w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl animate-pulse -top-20 -left-20" />
+        <div className="absolute w-96 h-96 bg-amber-500/10 rounded-full blur-3xl animate-pulse -bottom-20 -right-20" />
+        
+        <div className="relative z-10 flex flex-col items-center space-y-4">
+          <div className="animate-bounce">
+            <BrandLogo size="lg" />
+          </div>
+          <div className="text-center space-y-1">
+            <h1 className="text-3xl font-black tracking-wider bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent">
+              KolayRandevu Pro
+            </h1>
+            <p className="text-xs font-medium tracking-widest text-amber-400 uppercase">
+              Akıllı İşletme Yönetim Sistemi
+            </p>
+          </div>
+
+          <div className="w-56 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-6 p-0.5 border border-slate-700">
+            <div className="h-full bg-gradient-to-r from-indigo-500 to-amber-400 rounded-full animate-pulse w-full" />
+          </div>
+          {appVersion && <span className="text-[10px] text-slate-500">Sürüm v{appVersion}</span>}
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">KolayRandevu Pro</h1>
-        <p className="text-indigo-200 text-sm mt-1">İşletmenizin Akıllı Randevu Asistanı</p>
-        <div className="w-48 h-1.5 bg-white/20 rounded-full overflow-hidden mt-6">
-          <div className="h-full bg-amber-400 rounded-full animate-pulse w-full" />
-        </div>
-        {appVersion && <span className="text-xs text-indigo-300 mt-4">Sürüm v{appVersion}</span>}
       </div>
     )
   }
 
+  // MÜŞTERİ CANLI RANDEVU & IBAN KAPORA EKRANI
   if (publicUserId) {
     if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-500">Yükleniyor...</div>
     if (!pubBusiness) return <div className="min-h-screen flex items-center justify-center text-rose-600 font-bold">İşletme bulunamadı.</div>
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
-          <div className="text-center space-y-2 flex flex-col items-center">
-            <BrandLogo size="lg" />
-            <h1 className="text-xl font-bold text-slate-900 pt-1">{pubBusiness.business_name}</h1>
-            <p className="text-xs text-slate-500">Online Randevu Alma Paneli</p>
-          </div>
-          {pubSuccess ? (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl text-center space-y-3">
-              <Check className="w-10 h-10 text-emerald-600 mx-auto" />
-              <h2 className="font-bold text-base">Randevu Talebiniz Alındı!</h2>
-              <p className="text-xs">İşletme onayınız için en kısa sürede dönecektir.</p>
+      <div className="min-h-screen bg-slate-100 flex flex-col">
+        {/* ÜST SÜRÜKLEME ÇUBUĞU */}
+        <div style={{ WebkitAppRegion: 'drag' }} className="h-9 w-full bg-white flex items-center px-4 border-b border-slate-100 select-none text-[11px] font-bold text-slate-400 gap-2 sticky top-0 z-50">
+          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>KolayRandevu Pro • Müşteri Randevu Paneli</span>
+        </div>
+
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
+            <div className="text-center space-y-2 flex flex-col items-center">
+              <BrandLogo size="lg" />
+              <h1 className="text-2xl font-black text-slate-900 pt-1">{pubBusiness.business_name}</h1>
+              <p className="text-xs text-slate-500 font-medium">Canlı Randevu & Kapora Onay Paneli</p>
             </div>
-          ) : (
-            <form onSubmit={handlePublicBooking} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Hizmet Seçin</label>
-                <div className="space-y-2 max-h-40 overflow-y-auto">
-                  {pubServices.map((s) => (
-                    <div key={s.id} onClick={() => setPubSelectedSvc(s)} className={`p-3 rounded-xl border text-xs flex justify-between items-center cursor-pointer transition ${pubSelectedSvc?.id === s.id ? 'border-indigo-600 bg-indigo-50 font-bold' : 'border-slate-200'}`}>
-                      <span>{s.name}</span>
-                      <span className="text-indigo-600 font-semibold">{Number(s.price).toLocaleString('tr-TR')} ₺</span>
+
+            {pubSuccess ? (
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl text-center space-y-3">
+                <Check className="w-12 h-12 text-emerald-600 mx-auto" />
+                <h2 className="font-bold text-lg">Randevu Talebiniz Alındı!</h2>
+                <p className="text-xs text-emerald-700">
+                  Kapora ödemeniz kontrol edildikten sonra randevunuz onaylanacak ve WhatsApp üzerinden teyit edilecektir.
+                </p>
+                <button onClick={() => { setPubSuccess(false); setPubTime('') }} className="text-xs font-bold text-emerald-700 underline mt-2">
+                  Yeni Randevu Al
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePublicBooking} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">1. Hizmet Seçin</label>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                    {pubServices.map((s) => (
+                      <div
+                        key={s.id}
+                        onClick={() => setPubSelectedSvc(s)}
+                        className={`p-3 rounded-2xl border text-xs flex justify-between items-center cursor-pointer transition ${
+                          pubSelectedSvc?.id === s.id
+                            ? 'border-indigo-600 bg-indigo-50/70 font-bold shadow-sm'
+                            : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span>{s.name} ({s.duration_min} dk)</span>
+                        <span className="text-indigo-600 font-bold">{Number(s.price).toLocaleString('tr-TR')} ₺</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">2. Tarih Seçin</label>
+                  <input
+                    type="date"
+                    required
+                    min={getTodayISO()}
+                    value={pubDate}
+                    onChange={(e) => { setPubDate(e.target.value); setPubTime('') }}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-xs font-bold text-slate-700">3. Uygun Saat Seçin</label>
+                    <span className="text-[10px] text-slate-400">🟢 Boş | 🔴 Dolu</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto p-1 bg-slate-50 rounded-2xl border border-slate-200">
+                    {WORKING_HOURS.map((t) => {
+                      const isBooked = bookedTimesOnPubDate.includes(t)
+                      const isSelected = pubTime === t
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          disabled={isBooked}
+                          onClick={() => setPubTime(t)}
+                          className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center ${
+                            isBooked
+                              ? 'bg-rose-50 text-rose-300 cursor-not-allowed border border-rose-100 line-through'
+                              : isSelected
+                              ? 'bg-indigo-600 text-white shadow-md'
+                              : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-600'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1 border-t border-slate-100">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">Adınız Soyadınız</label>
+                      <input type="text" required placeholder="Ayşe Yılmaz" value={pubName} onChange={(e) => setPubName(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                     </div>
-                  ))}
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">Telefon Numaranız</label>
+                      <input type="tel" required placeholder="05XXXXXXXXX" value={pubPhone} onChange={(e) => setPubPhone(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Adınız Soyadınız</label>
-                <input type="text" required placeholder="Ad Soyad" value={pubName} onChange={(e) => setPubName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Telefon Numaranız</label>
-                <input type="tel" required placeholder="05XXXXXXXXX" value={pubPhone} onChange={(e) => setPubPhone(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Tarih</label>
-                  <input type="date" required value={pubDate} onChange={(e) => setPubDate(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Saat</label>
-                  <input type="time" required value={pubTime} onChange={(e) => setPubTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Özel Not (İsteğe Bağlı)</label>
-                <input type="text" placeholder="Örn: Kısa kesim olsun" value={pubNote} onChange={(e) => setPubNote(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-              </div>
-              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm transition shadow-sm">Randevu Talebi Gönder</button>
-            </form>
-          )}
+
+                {pubBusiness?.iban && (
+                  <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-amber-900">
+                      <CreditCard className="w-4 h-4 text-amber-700" />
+                      <span>Ön Ödeme (Kapora) Bilgileri</span>
+                    </div>
+                    <p className="text-[11px] text-amber-800">
+                      Randevunun kesinleşmesi için lütfen <span className="font-bold underline">{pubBusiness.deposit_price || 150} TL</span> kaporayı aşağıdaki IBAN'a gönderin:
+                    </p>
+                    <div className="bg-white p-2.5 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
+                      <div className="space-y-0.5 overflow-hidden">
+                        <p className="text-[10px] text-slate-400 font-bold uppercase">{pubBusiness.iban_name || pubBusiness.business_name}</p>
+                        <p className="font-mono font-bold text-slate-800 text-xs truncate">{pubBusiness.iban}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(pubBusiness.iban)
+                          setPubCopiedIban(true)
+                          setTimeout(() => setPubCopiedIban(false), 2000)
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold flex items-center gap-1 shrink-0"
+                      >
+                        {pubCopiedIban ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {pubCopiedIban ? 'Kopyalandı' : 'Kopyala'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl text-sm transition shadow-lg shadow-indigo-600/20">
+                  Kaporayı Gönderdim, Randevuyu Onayla
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     )
   }
 
-  if (!isConfigured) return <div className="min-h-screen flex items-center justify-center"><AlertCircle className="w-5 h-5 mr-2 text-rose-600" />Supabase ayarlarını kontrol edin.</div>
-  if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-500">Yükleniyor...</div>
+  if (!isConfigured) return <div className="min-h-screen flex items-center justify-center">Supabase ayarlarını kontrol edin.</div>
+  if (loadingAuth) return <div className="min-h-screen flex items-center justify-center">Yükleniyor...</div>
 
+  // GİRİŞ / KAYIT EKRANI (NVİDİA STİLİ SÜRÜKLEME ÇUBUKLU)
   if (!session) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
-          <div className="text-center space-y-2 flex flex-col items-center">
-            <BrandLogo size="lg" />
-            <h1 className="text-2xl font-bold text-slate-900 pt-1">KolayRandevu Pro</h1>
-            <p className="text-sm text-slate-500">{isRegister ? 'Ücretsiz hesap açın' : 'Giriş yapın'}</p>
-          </div>
-          {authMsg.text && <div className={`p-3.5 rounded-xl text-xs font-medium ${authMsg.type === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{authMsg.text}</div>}
-          <form onSubmit={handleAuth} className="space-y-4">
-            {isRegister && (
+      <div className="min-h-screen bg-slate-50 flex flex-col">
+        {/* NVİDİA STİLİ BEYAZ SÜRÜKLEME BANTI */}
+        <div 
+          style={{ WebkitAppRegion: 'drag' }} 
+          className="h-9 w-full bg-white flex items-center px-4 border-b border-slate-100 select-none text-[11px] font-bold text-slate-400 gap-2 sticky top-0 z-50"
+        >
+          <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+          <span>KolayRandevu Pro</span>
+        </div>
+
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
+            <div className="text-center space-y-2 flex flex-col items-center">
+              <BrandLogo size="lg" />
+              <h1 className="text-2xl font-black text-slate-900 pt-1">KolayRandevu Pro</h1>
+              <p className="text-sm text-slate-500">{isRegister ? 'İşletmeniz için hesap açın' : 'Yönetim paneline giriş yapın'}</p>
+            </div>
+            {authMsg.text && <div className={`p-3.5 rounded-xl text-xs font-medium ${authMsg.type === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{authMsg.text}</div>}
+            <form onSubmit={handleAuth} className="space-y-4">
+              {isRegister && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">İşletme Adı</label>
+                  <input type="text" required placeholder="Elit Kuaför" value={regBusinessName} onChange={(e) => setRegBusinessName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
+                </div>
+              )}
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">İşletme Adı</label>
-                <input type="text" required placeholder="Elit Kuaför" value={regBusinessName} onChange={(e) => setRegBusinessName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
+                <label className="block text-xs font-semibold text-slate-600 mb-1">E-posta</label>
+                <input type="email" required placeholder="ornek@isletme.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
               </div>
-            )}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">E-posta</label>
-              <input type="email" required placeholder="ornek@isletme.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
+                <input type="password" required minLength={6} placeholder="En az 6 karakter" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
+              </div>
+              <button type="submit" disabled={authSubmitting} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition shadow-md">{authSubmitting ? 'İşleniyor...' : isRegister ? 'Hesap Oluştur' : 'Giriş Yap'}</button>
+            </form>
+            <div className="text-center text-xs text-slate-500">
+              {isRegister ? 'Zaten hesabınız var mı?' : 'Henüz hesabınız yok mu?'}{' '}
+              <button type="button" onClick={() => { setIsRegister(!isRegister); setAuthMsg({ type: '', text: '' }) }} className="text-indigo-600 font-semibold hover:underline">{isRegister ? 'Giriş Yap' : 'Kayıt Ol'}</button>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
-              <input type="password" required minLength={6} placeholder="En az 6 karakter" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-            </div>
-            <button type="submit" disabled={authSubmitting} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">{authSubmitting ? 'İşleniyor...' : isRegister ? 'Hesap Oluştur' : 'Giriş Yap'}</button>
-          </form>
-          <div className="text-center text-xs text-slate-500">
-            {isRegister ? 'Zaten hesabınız var mı?' : 'Henüz hesabınız yok mu?'}{' '}
-            <button type="button" onClick={() => { setIsRegister(!isRegister); setAuthMsg({ type: '', text: '' }) }} className="text-indigo-600 font-semibold hover:underline">{isRegister ? 'Giriş Yap' : 'Kayıt Ol'}</button>
           </div>
         </div>
         {updateBanner}
@@ -496,59 +642,59 @@ export default function App() {
     const waText = `Merhaba, KolayRandevu Pro aktivasyonu için yazıyorum. İşletme: ${business.business_name}, E-posta: ${session.user.email}`
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-indigo-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center space-y-5">
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto"><Lock className="w-7 h-7" /></div>
-          <h1 className="text-xl font-bold text-slate-900">{isExpired ? 'Süre Doldu' : 'Onay Bekliyor'}</h1>
-          <a href={`https://wa.me/${formatPhoneForWA(ADMIN_WHATSAPP)}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm transition">
-            <MessageCircle className="w-4 h-4" /> WhatsApp ile Aktivasyon İste
-          </a>
-          <button onClick={() => loadAllData(session.user)} className="w-full flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-2.5 rounded-xl text-xs transition"><RefreshCw className="w-3.5 h-3.5" /> Kontrol Et</button>
-          <button onClick={() => supabase.auth.signOut()} className="w-full text-xs text-slate-500 hover:text-rose-600 py-1">Çıkış Yap</button>
+      <div className="min-h-screen bg-slate-50 flex flex-col">
+        <div style={{ WebkitAppRegion: 'drag' }} className="h-9 w-full bg-white flex items-center px-4 border-b border-slate-100 select-none text-[11px] font-bold text-slate-400 gap-2 sticky top-0 z-50">
+          <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>KolayRandevu Pro • Lisans Onayı</span>
+        </div>
+
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto"><Lock className="w-7 h-7" /></div>
+            <h1 className="text-xl font-bold text-slate-900">{isExpired ? 'Süre Doldu' : 'Onay Bekliyor'}</h1>
+            <a href={`https://wa.me/${formatPhoneForWA(ADMIN_WHATSAPP)}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm transition">
+              <MessageCircle className="w-4 h-4" /> WhatsApp ile Aktivasyon İste
+            </a>
+            <button onClick={() => loadAllData(session.user)} className="w-full flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-2.5 rounded-xl text-xs transition"><RefreshCw className="w-3.5 h-3.5" /> Kontrol Et</button>
+            <button onClick={() => supabase.auth.signOut()} className="w-full text-xs text-slate-500 hover:text-rose-600 py-1">Çıkış Yap</button>
+          </div>
         </div>
         {updateBanner}
       </div>
     )
   }
 
+  // ANA İŞLETME PANELİ (TAM NVİDİA BEYAZ SÜRÜKLEME BANTLI)
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
+      {/* NVİDİA TARZI SÜRÜKLENEBİLİR ÜST BEYAZ BANT */}
+      <div 
+        style={{ WebkitAppRegion: 'drag' }} 
+        className="h-9 w-full bg-white flex items-center px-4 border-b border-slate-100 select-none text-[11px] font-bold text-slate-400 gap-2 sticky top-0 z-50"
+      >
+        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>KolayRandevu Pro • İşletme Yönetim Paneli</span>
+      </div>
+
+      <header className="bg-white border-b border-slate-200 sticky top-9 z-10 shadow-sm">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <BrandLogo size="md" />
             <div>
-              {editingBizName ? (
-                <form onSubmit={saveBusinessName} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={bizNameInput}
-                    onChange={(e) => setBizNameInput(e.target.value)}
-                    className="px-2.5 py-1 rounded-lg border border-indigo-300 text-sm font-bold focus:outline-none"
-                    autoFocus
-                  />
-                  <button type="submit" className="text-xs bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-semibold">Kaydet</button>
-                  <button type="button" onClick={() => setEditingBizName(false)} className="text-xs text-slate-500">İptal</button>
-                </form>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold text-slate-900">{business?.business_name || 'İşletmem'}</h1>
-                  <button
-                    onClick={() => {
-                      setBizNameInput(business?.business_name || '')
-                      setEditingBizName(true)
-                    }}
-                    className="text-slate-400 hover:text-indigo-600"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  {appVersion && (
-                    <span className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
-                      v{appVersion}
-                    </span>
-                  )}
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-black text-slate-900">{business?.business_name || 'İşletmem'}</h1>
+                <button
+                  onClick={() => setEditBizModal(true)}
+                  className="text-xs bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 px-2 py-0.5 rounded-lg border border-slate-200 transition flex items-center gap-1 font-semibold"
+                >
+                  <Pencil className="w-3 h-3" /> Ayarlar / IBAN
+                </button>
+                {appVersion && (
+                  <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
+                    v{appVersion}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-slate-500">{session.user.email}</p>
             </div>
           </div>
@@ -559,29 +705,62 @@ export default function App() {
                 Lisans: {formatDateTR(business.subscription_ends_at)} tarihine kadar
               </span>
             )}
-            <button onClick={() => { const link = `${window.location.origin}?randevu=${session.user.id}`; navigator.clipboard.writeText(link); alert('Randevu linki kopyalandı:\n\n' + link) }} className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg border border-indigo-200 transition">
+            <button onClick={() => { const link = `${window.location.origin}?randevu=${session.user.id}`; navigator.clipboard.writeText(link); alert('Online Randevu Linkiniz Kopyalandı! Bu linki müşterilerinize atabilir veya Instagram profilinize koyabilirsiniz:\n\n' + link) }} className="flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 rounded-xl border border-indigo-200 transition shadow-sm">
               <Share2 className="w-3.5 h-3.5" /> Randevu Linkini Kopyala
             </button>
-            <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-rose-600 px-3 py-1.5 rounded-lg border border-slate-200 transition">
+            <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-rose-600 px-3 py-2 rounded-xl border border-slate-200 transition">
               <LogOut className="w-3.5 h-3.5" /> Çıkış
             </button>
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto px-4 flex gap-2 border-t border-slate-100 pt-2">
-          <button onClick={() => setActiveTab('appointments')} className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition ${activeTab === 'appointments' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}>
+        <div className="max-w-6xl mx-auto px-4 flex gap-2 border-t border-slate-100 pt-1.5">
+          <button onClick={() => setActiveTab('appointments')} className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 transition ${activeTab === 'appointments' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}>
             <Calendar className="w-4 h-4" /> Randevular
           </button>
-          <button onClick={() => setActiveTab('services')} className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition ${activeTab === 'services' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}>
+          <button onClick={() => setActiveTab('services')} className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 transition ${activeTab === 'services' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}>
             <Scissors className="w-4 h-4" /> Hizmetler ({services.length})
           </button>
-          <button onClick={() => setActiveTab('recall')} className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border-b-2 transition ${activeTab === 'recall' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}>
+          <button onClick={() => setActiveTab('recall')} className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 transition ${activeTab === 'recall' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}>
             <Users className="w-4 h-4" /> Müşteri Geri Çağırma ({customersSummary.length})
           </button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      {/* İŞLETME & IBAN AYARLARI MODALİ */}
+      {editBizModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-indigo-600" /> İşletme & IBAN / Kapora Ayarları
+            </h2>
+            <form onSubmit={handleSaveSettings} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">İşletme Adı</label>
+                <input type="text" required value={formBizName} onChange={(e) => setFormBizName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Hesap Sahibi Adı Soyadı</label>
+                <input type="text" placeholder="Örn: Arda Türkmen" value={formIbanName} onChange={(e) => setFormIbanName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">IBAN Numaranız</label>
+                <input type="text" placeholder="TR..." value={formIban} onChange={(e) => setFormIban(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Talep Edilen Kapora Tutarı (₺)</label>
+                <input type="number" min="0" value={formDeposit} onChange={(e) => setFormDeposit(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">Kaydet</button>
+                <button type="button" onClick={() => setEditBizModal(false)} className="px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl text-xs transition">İptal</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6 flex-1">
         {loadingData && (
           <div className="text-xs text-slate-500 bg-white px-4 py-2 rounded-xl border border-slate-200 inline-block">
             Veriler senkronize ediliyor...
@@ -649,7 +828,7 @@ export default function App() {
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">Hızlı Saat Seç</label>
                     <div className="flex flex-wrap gap-1.5">
-                      {QUICK_TIMES.map((t) => (
+                      {['09:30', '10:30', '11:30', '13:00', '14:00', '15:30', '17:00', '18:30'].map((t) => (
                         <button
                           key={t}
                           type="button"
@@ -683,7 +862,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Hızlı Filtre Butonları */}
                 <div className="flex flex-wrap gap-2 mb-4">
                   {[
                     { key: 'all', label: 'Tümü' },

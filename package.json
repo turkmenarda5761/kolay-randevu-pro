@@ -1,7 +1,7 @@
 {
   "name": "kolay-randevu-pro",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "main": "main.cjs",
   "scripts": {
@@ -52,6 +52,7 @@
       "preload.cjs"
     ],
     "win": {
+      "icon": "public/icon.ico",
       "artifactName": "KolayRandevu-Setup-${version}.${ext}",
       "target": [
         {
@@ -61,7 +62,7 @@
       ]
     },
     "nsis": {
-      "oneClick": false,
+      "oneClick": true,
       "allowToChangeInstallationDirectory": true
     }
   }
