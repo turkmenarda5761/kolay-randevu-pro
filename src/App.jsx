@@ -7,6 +7,20 @@ import {
 } from 'lucide-react'
 
 const ADMIN_WHATSAPP = '905546966057'
+const QUICK_TIMES = ['09:30', '10:30', '11:30', '13:00', '14:00', '15:30', '17:00', '18:30']
+
+function BrandLogo({ size = 'md' }) {
+  const box = size === 'lg' ? 'w-16 h-16 rounded-2xl' : 'w-10 h-10 rounded-xl'
+  const icon = size === 'lg' ? 'w-8 h-8' : 'w-5 h-5'
+  return (
+    <div className={`${box} bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md relative shrink-0`}>
+      <Scissors className={`${icon} -rotate-12`} />
+      <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-400 border-2 border-white flex items-center justify-center text-[8px] font-black text-slate-900">
+        ✓
+      </span>
+    </div>
+  )
+}
 
 function getTodayISO() {
   const now = new Date()
@@ -38,6 +52,7 @@ function formatDateTR(iso) {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true)
   const [session, setSession] = useState(null)
   const [loadingAuth, setLoadingAuth] = useState(true)
 
@@ -59,7 +74,6 @@ export default function App() {
   const [appointments, setAppointments] = useState([])
   const [loadingData, setLoadingData] = useState(false)
 
-  // Otomatik güncelleme state'leri
   const [appVersion, setAppVersion] = useState('')
   const [updateInfo, setUpdateInfo] = useState(null)
 
@@ -86,6 +100,11 @@ export default function App() {
   const [pubTime, setPubTime] = useState('10:00')
   const [pubNote, setPubNote] = useState('')
   const [pubSuccess, setPubSuccess] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 1600)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     if (window.electronAPI) {
@@ -354,6 +373,23 @@ export default function App() {
     </div>
   )
 
+  // AÇILIŞ ANİMASYONU (SPLASH SCREEN)
+  if (showSplash && !publicUserId) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-700 via-violet-700 to-slate-900 flex flex-col items-center justify-center p-6 text-white select-none">
+        <div className="animate-bounce mb-4">
+          <BrandLogo size="lg" />
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight">KolayRandevu Pro</h1>
+        <p className="text-indigo-200 text-sm mt-1">İşletmenizin Akıllı Randevu Asistanı</p>
+        <div className="w-48 h-1.5 bg-white/20 rounded-full overflow-hidden mt-6">
+          <div className="h-full bg-amber-400 rounded-full animate-pulse w-full" />
+        </div>
+        {appVersion && <span className="text-xs text-indigo-300 mt-4">Sürüm v{appVersion}</span>}
+      </div>
+    )
+  }
+
   if (publicUserId) {
     if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-500">Yükleniyor...</div>
     if (!pubBusiness) return <div className="min-h-screen flex items-center justify-center text-rose-600 font-bold">İşletme bulunamadı.</div>
@@ -361,9 +397,9 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-xl flex items-center justify-center mx-auto shadow-md">KR</div>
-            <h1 className="text-xl font-bold text-slate-900">{pubBusiness.business_name}</h1>
+          <div className="text-center space-y-2 flex flex-col items-center">
+            <BrandLogo size="lg" />
+            <h1 className="text-xl font-bold text-slate-900 pt-1">{pubBusiness.business_name}</h1>
             <p className="text-xs text-slate-500">Online Randevu Alma Paneli</p>
           </div>
           {pubSuccess ? (
@@ -422,9 +458,9 @@ export default function App() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-slate-100 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white font-bold text-2xl flex items-center justify-center mx-auto shadow-md">KR</div>
-            <h1 className="text-2xl font-bold text-slate-900">KolayRandevu Pro</h1>
+          <div className="text-center space-y-2 flex flex-col items-center">
+            <BrandLogo size="lg" />
+            <h1 className="text-2xl font-bold text-slate-900 pt-1">KolayRandevu Pro</h1>
             <p className="text-sm text-slate-500">{isRegister ? 'Ücretsiz hesap açın' : 'Giriş yapın'}</p>
           </div>
           {authMsg.text && <div className={`p-3.5 rounded-xl text-xs font-medium ${authMsg.type === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{authMsg.text}</div>}
@@ -480,7 +516,7 @@ export default function App() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">KR</div>
+            <BrandLogo size="md" />
             <div>
               {editingBizName ? (
                 <form onSubmit={saveBusinessName} className="flex items-center gap-2">
@@ -507,7 +543,7 @@ export default function App() {
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   {appVersion && (
-                    <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
                       v{appVersion}
                     </span>
                   )}
@@ -611,6 +647,25 @@ export default function App() {
                     </div>
                   </div>
                   <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">Hızlı Saat Seç</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_TIMES.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setApptTime(t)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                            apptTime === t
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Müşteri Notu / Özel İstek</label>
                     <input type="text" placeholder="Örn: Kısa kesim olsun" value={clientNote} onChange={(e) => setClientNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none" />
                   </div>
@@ -625,14 +680,30 @@ export default function App() {
                   <h2 className="text-base font-bold text-slate-900">Randevular</h2>
                   <div className="flex flex-wrap items-center gap-2">
                     <input type="text" placeholder="Ara..." value={search} onChange={(e) => setSearch(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none" />
-                    <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none">
-                      <option value="all">Tümü</option>
-                      <option value="today">Sadece Bugün</option>
-                      <option value="tomorrow">Yarın Gelecekler</option>
-                      <option value="pending">Bekleyenler</option>
-                      <option value="completed">Tamamlananlar</option>
-                    </select>
                   </div>
+                </div>
+
+                {/* Hızlı Filtre Butonları */}
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {[
+                    { key: 'all', label: 'Tümü' },
+                    { key: 'today', label: 'Bugün' },
+                    { key: 'tomorrow', label: 'Yarın' },
+                    { key: 'pending', label: 'Bekleyenler' },
+                    { key: 'completed', label: 'Tamamlananlar' },
+                  ].map((f) => (
+                    <button
+                      key={f.key}
+                      onClick={() => setFilterStatus(f.key)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                        filterStatus === f.key
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
                 </div>
 
                 {filteredAppointments.length === 0 ? (
