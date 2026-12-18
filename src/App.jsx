@@ -48,6 +48,11 @@ function formatPhoneForWA(phone) {
   return digits
 }
 
+function isValidTRPhone(phone) {
+  const digits = formatPhoneForWA(phone)
+  return /^905\d{9}$/.test(digits)
+}
+
 function formatDateTR(iso) {
   if (!iso) return ''
   return iso.split('T')[0].split('-').reverse().join('.')
@@ -273,12 +278,16 @@ export default function App() {
     setPubServices(svcs || [])
   }
 
-  async function handlePublicBooking(e) {
+async function handlePublicBooking(e) {
     e.preventDefault()
     const targetBizId = publicUserId || selectedBiz?.id
     if (!targetBizId) return
     if (!pubSelectedSvc) { alert('Lütfen bir hizmet seçin.'); return }
     if (!pubTime) { alert('Lütfen uygun bir saat seçin.'); return }
+    if (!isValidTRPhone(pubPhone)) {
+      alert('Lütfen geçerli bir cep telefonu numarası girin! (Örn: 0555 123 45 67)')
+      return
+    }
 
     const { error } = await supabase.from('appointments').insert({
       user_id: targetBizId,
@@ -293,7 +302,13 @@ export default function App() {
       status: 'pending'
     })
     if (error) {
-      alert('Hata: ' + error.message)
+      if (error.code === '23505') {
+        alert('Bu saat az önce başka bir müşteri tarafından alındı! Lütfen başka bir saat seçin.')
+        setBookedSlots((prev) => [...prev, pubTime])
+        setPubTime('')
+      } else {
+        alert('Hata: ' + error.message)
+      }
     } else {
       setPubSuccess(true)
       setBookedSlots((prev) => [...prev, pubTime])
@@ -380,12 +395,16 @@ async function handleGoogleLogin() {
     }
   }
 
-  async function handleAddAppointment(e) {
+async function handleAddAppointment(e) {
     e.preventDefault()
-    const conflict = appointments.some((a) => a.appt_date === apptDate && a.appt_time === apptTime && a.status === 'pending')
+    if (!isValidTRPhone(clientPhone)) {
+      alert('Lütfen geçerli bir cep telefonu numarası girin! (Örn: 0555 123 45 67)')
+      return
+    }
+    const conflict = appointments.some((a) => a.appt_date === apptDate && a.appt_time === apptTime)
     if (conflict) {
-      const ok = confirm(`${formatDateTR(apptDate)} saat ${apptTime} için zaten bekleyen randevu var! Yine de ekleyelim mi?`)
-      if (!ok) return
+      alert(`${formatDateTR(apptDate)} saat ${apptTime} zaten dolu! Lütfen başka bir saat seçin.`)
+      return
     }
 
     const { data, error } = await supabase.from('appointments').insert({
