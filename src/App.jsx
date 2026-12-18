@@ -350,9 +350,10 @@ export default function App() {
     }
   }
 
-  async function handleGoogleLogin() {
+async function handleGoogleLogin() {
     setAuthMsg({ type: '', text: '' })
     localStorage.setItem('oauth_pending_role', authTab)
+    localStorage.setItem('login_expected_role', authTab)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },
