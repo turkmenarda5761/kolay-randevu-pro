@@ -5,7 +5,8 @@ import { App as CapApp } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import {
   LogOut, Download, Moon, Sun, Palette, QrCode,
-  Share2, AlertCircle, Lock, RefreshCw, MessageCircle
+  Share2, AlertCircle, Lock, RefreshCw, MessageCircle,
+  Sparkles, Layers
 } from 'lucide-react'
 import {
   APP_VERSION,
@@ -24,13 +25,12 @@ import PartnerDashboard from './components/PartnerDashboard'
 export default function App() {
   const [themeKey, setThemeKey] = useState(() => localStorage.getItem('kr_theme') || 'indigo')
   const theme = THEMES[themeKey] || THEMES.indigo
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(true) // Varsayılan Ultra-Modern Koyu Mod
   const [showSplash, setShowSplash] = useState(true)
   const [session, setSession] = useState(null)
   const [loadingAuth, setLoadingAuth] = useState(true)
-  const [userRole, setUserRole] = useState(null) // 'customer' | 'business'
+  const [userRole, setUserRole] = useState(null)
 
-  // Giriş / Kayıt
   const [authTab, setAuthTab] = useState('customer')
   const [isRegister, setIsRegister] = useState(false)
   const [email, setEmail] = useState('')
@@ -42,7 +42,6 @@ export default function App() {
 
   const publicUserId = new URLSearchParams(window.location.search).get('randevu')
 
-  // İşletme State'leri
   const [activeTab, setActiveTab] = useState('overview')
   const [business, setBusiness] = useState(null)
   const [services, setServices] = useState([])
@@ -62,13 +61,11 @@ export default function App() {
   const [formWorkEnd, setFormWorkEnd] = useState('19:00')
   const [formClosedDays, setFormClosedDays] = useState([])
 
-  // Güncelleme & QR Modalı
   const [appVersion, setAppVersion] = useState(APP_VERSION)
   const [updateInfo, setUpdateInfo] = useState(null)
   const [apkUpdate, setApkUpdate] = useState(null)
   const [qrModal, setQrModal] = useState(false)
 
-  // Randevu Form & Düzenleme
   const [clientName, setClientName] = useState('')
   const [clientPhone, setClientPhone] = useState('')
   const [serviceName, setServiceName] = useState('')
@@ -80,13 +77,11 @@ export default function App() {
   const [filterStatus, setFilterStatus] = useState('all')
   const [editAppt, setEditAppt] = useState(null)
 
-  // Hizmet Form & Düzenleme
   const [newSvcName, setNewSvcName] = useState('')
   const [newSvcPrice, setNewSvcPrice] = useState('')
   const [newSvcDuration, setNewSvcDuration] = useState('30')
   const [editSvc, setEditSvc] = useState(null)
 
-  // Müşteri Pazaryeri
   const [marketBusinesses, setMarketBusinesses] = useState([])
   const [marketSearch, setMarketSearch] = useState('')
   const [marketCat, setMarketCat] = useState('Tümü')
@@ -98,7 +93,6 @@ export default function App() {
   })
   const [reviewAppt, setReviewAppt] = useState(null)
 
-  // Online Randevu
   const [pubBusiness, setPubBusiness] = useState(null)
   const [pubServices, setPubServices] = useState([])
   const [bookedSlots, setBookedSlots] = useState([])
@@ -116,13 +110,11 @@ export default function App() {
     localStorage.setItem('kr_theme', next)
   }
 
-  // 1. Açılış Animasyonu Timer
   useEffect(() => {
     const t = setTimeout(() => setShowSplash(false), 2000)
     return () => clearTimeout(t)
   }, [])
 
-  // 2. Electron & Android APK Güncelleme Kontrolü
   useEffect(() => {
     if (window.electronAPI) {
       window.electronAPI.getAppVersion().then((v) => setAppVersion(v)).catch(() => {})
@@ -142,7 +134,6 @@ export default function App() {
     }
   }, [])
 
-  // 3. Android Deep Link (Google Giriş Geri Dönüşü)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     let handle = null
@@ -171,7 +162,6 @@ export default function App() {
     return () => { if (handle) handle.remove() }
   }, [])
 
-  // 4. Yorumları Çek
   useEffect(() => {
     if (isConfigured) {
       supabase
@@ -183,7 +173,6 @@ export default function App() {
     }
   }, [session])
 
-  // 5. Auth Oturumunu Dinle
   useEffect(() => {
     if (!isConfigured) { setLoadingAuth(false); return }
     if (publicUserId) { loadPublicBusiness(publicUserId); return }
@@ -196,7 +185,6 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [publicUserId])
 
-  // 6. Rol Algılama & Veri Yükleme
   useEffect(() => {
     if (session?.user && !publicUserId) {
       detectRoleAndLoad(session.user)
@@ -210,7 +198,6 @@ export default function App() {
     }
   }, [session, publicUserId])
 
-  // 7. Dolu Saatleri Canlı Çek
   useEffect(() => {
     const id = publicUserId || selectedBiz?.id
     if (id && pubDate) {
@@ -342,7 +329,6 @@ export default function App() {
     return Boolean(biz?.is_active) && (!biz?.subscription_ends_at || new Date(biz.subscription_ends_at) > new Date())
   }
 
-  // Müşteri Çoklu Sepet Randevusu Kaydetme
   async function handlePublicBooking(e, mergedService) {
     e.preventDefault()
     const targetBizId = publicUserId || selectedBiz?.id
@@ -647,16 +633,16 @@ export default function App() {
   }
 
   const bookingLink = session?.user ? `${window.location.origin}?randevu=${session.user.id}` : ''
-  const cardBg = darkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-800'
-  const inputBg = darkMode ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-400' : 'bg-white border-slate-300 text-slate-900'
+  const cardBg = darkMode ? 'glass-panel text-white' : 'glass-panel-light text-slate-800'
+  const inputBg = darkMode ? 'bg-white/5 border-white/10 text-white placeholder-slate-400' : 'bg-white border-slate-300 text-slate-900'
   const mutedText = darkMode ? 'text-slate-400' : 'text-slate-500'
 
   const updateBanner = (updateInfo || apkUpdate) && (
-    <div className="fixed bottom-16 md:bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700 flex items-center justify-between gap-4">
+    <div className="fixed bottom-16 md:bottom-6 right-6 z-50 max-w-sm w-[calc(100%-3rem)] glass-panel text-white p-4 rounded-3xl shadow-2xl border border-white/20 flex items-center justify-between gap-4">
       {updateInfo ? (
         <>
           <div>
-            <p className="text-xs font-bold text-indigo-300">
+            <p className="text-xs font-black text-indigo-300">
               {updateInfo.status === 'available' ? `Yeni Güncelleme (v${updateInfo.version})` : updateInfo.status === 'downloading' ? `İndiriliyor... %${Math.round(updateInfo.percent || 0)}` : 'Hazır! Yeniden başlatılıyor...'}
             </p>
             <p className="text-[11px] text-slate-300">Yeni özellikleri kullanmak için güncelleyin.</p>
@@ -664,7 +650,7 @@ export default function App() {
           {updateInfo.status === 'available' && (
             <button
               onClick={() => { setUpdateInfo({ ...updateInfo, status: 'downloading', percent: 0 }); window.electronAPI?.startDownload() }}
-              className={`flex items-center gap-1.5 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 ${theme.btn}`}
+              className={`flex items-center gap-1.5 text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0 ${theme.btn}`}
             >
               <Download className="w-3.5 h-3.5" /> Güncelle
             </button>
@@ -673,14 +659,14 @@ export default function App() {
       ) : (
         <>
           <div>
-            <p className="text-xs font-bold text-amber-300">📱 Yeni APK Mevcut (v{apkUpdate.latest_version})</p>
+            <p className="text-xs font-black text-amber-300">📱 Yeni APK Mevcut (v{apkUpdate.latest_version})</p>
             <p className="text-[11px] text-slate-300">{apkUpdate.release_notes || 'Yeni sürümü hemen indirin.'}</p>
           </div>
           <a
             href={apkUpdate.download_url}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0"
+            className="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-4 py-2 rounded-xl shrink-0"
           >
             <Download className="w-3.5 h-3.5" /> İndir
           </a>
@@ -689,71 +675,74 @@ export default function App() {
     </div>
   )
 
-  // 1. SİNEMATİK AÇILIŞ ANİMASYONU
+  // 1. AÇILIŞ ANİMASYONU
   if (showSplash && !publicUserId) {
     return <SplashScreen appVersion={appVersion} />
   }
 
   // 2. DOĞRUDAN LİNKLE GİREN MÜŞTERİ (?randevu=...)
   if (publicUserId) {
-    if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-500">Yükleniyor...</div>
-    if (!pubBusiness) return <div className="min-h-screen flex items-center justify-center text-rose-600 font-bold">İşletme bulunamadı.</div>
+    if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-400 text-xs">Yükleniyor...</div>
+    if (!pubBusiness) return <div className="min-h-screen flex items-center justify-center text-rose-400 font-bold">İşletme bulunamadı.</div>
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-        <Marketplace
-          theme={theme}
-          darkMode={false}
-          cardBg="bg-white border-slate-200 text-slate-800"
-          inputBg="bg-white border-slate-300 text-slate-900"
-          mutedText="text-slate-500"
-          marketBusinesses={[pubBusiness]}
-          marketSearch=""
-          setMarketSearch={() => {}}
-          marketCat="Tümü"
-          setMarketCat={() => {}}
-          marketSort="newest"
-          setMarketSort={() => {}}
-          favorites={[]}
-          toggleFavorite={() => {}}
-          getBizRating={getBizRating}
-          openShopForCustomer={() => {}}
-          selectedBiz={pubBusiness}
-          setSelectedBiz={() => {}}
-          pubServices={pubServices}
-          bookedSlots={bookedSlots}
-          pubDate={pubDate}
-          setPubDate={setPubDate}
-          pubTime={pubTime}
-          setPubTime={setPubTime}
-          pubName={pubName}
-          setPubName={setPubName}
-          pubPhone={pubPhone}
-          setPubPhone={setPubPhone}
-          pubNote={pubNote}
-          setPubNote={setPubNote}
-          pubSuccess={pubSuccess}
-          setPubSuccess={setPubSuccess}
-          handlePublicBooking={handlePublicBooking}
-          myAppointments={[]}
-          handleCancelCustomerAppointment={() => {}}
-          setReviewAppt={() => {}}
-          allReviews={allReviews}
-          userEmail={null}
-        />
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="absolute w-[600px] h-[600px] bg-indigo-600/15 rounded-full blur-[140px] -top-40 -left-40" />
+        <div className="relative z-10 w-full">
+          <Marketplace
+            theme={theme}
+            darkMode={true}
+            cardBg="glass-panel text-white"
+            inputBg="bg-white/5 border-white/10 text-white"
+            mutedText="text-slate-400"
+            marketBusinesses={[pubBusiness]}
+            marketSearch=""
+            setMarketSearch={() => {}}
+            marketCat="Tümü"
+            setMarketCat={() => {}}
+            marketSort="newest"
+            setMarketSort={() => {}}
+            favorites={[]}
+            toggleFavorite={() => {}}
+            getBizRating={getBizRating}
+            openShopForCustomer={() => {}}
+            selectedBiz={pubBusiness}
+            setSelectedBiz={() => {}}
+            pubServices={pubServices}
+            bookedSlots={bookedSlots}
+            pubDate={pubDate}
+            setPubDate={setPubDate}
+            pubTime={pubTime}
+            setPubTime={setPubTime}
+            pubName={pubName}
+            setPubName={setPubName}
+            pubPhone={pubPhone}
+            setPubPhone={setPubPhone}
+            pubNote={pubNote}
+            setPubNote={setPubNote}
+            pubSuccess={pubSuccess}
+            setPubSuccess={setPubSuccess}
+            handlePublicBooking={handlePublicBooking}
+            myAppointments={[]}
+            handleCancelCustomerAppointment={() => {}}
+            setReviewAppt={() => {}}
+            allReviews={allReviews}
+            userEmail={null}
+          />
+        </div>
       </div>
     )
   }
 
   if (!isConfigured) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-white">
         <AlertCircle className="w-5 h-5 mr-2 text-rose-500" />
         Supabase .env ayarlarını kontrol edin.
       </div>
     )
   }
 
-  if (loadingAuth) return <div className="min-h-screen flex items-center justify-center">Yükleniyor...</div>
+  if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-400 text-xs bg-slate-950">Yükleniyor...</div>
 
   // 3. GİRİŞ / KAYIT EKRANI
   if (!session) {
@@ -783,34 +772,38 @@ export default function App() {
     )
   }
 
-  // 4. MÜŞTERİ PAZARYERİ EKRANI
+  // 4. MÜŞTERİ PAZARYERİ EKRANI (FÜTÜRİSTİK GLASSMORPHISM)
   if (userRole === 'customer') {
     return (
-      <div className={`min-h-screen transition-colors ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
-        <header className={`border-b sticky top-0 z-10 shadow-sm ${cardBg}`}>
-          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+      <div className={`min-h-screen transition-colors relative overflow-hidden ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-800'}`}>
+        {/* Neon Arka Plan Auraları */}
+        <div className="absolute w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] -top-40 -left-40 pointer-events-none" />
+        <div className="absolute w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-[140px] -bottom-40 -right-40 pointer-events-none" />
+
+        <header className="sticky top-4 z-40 max-w-5xl mx-auto px-4">
+          <div className="glass-panel rounded-3xl p-3 px-5 flex items-center justify-between shadow-2xl">
+            <div className="flex items-center gap-3">
               <BrandLogo size="md" />
               <div>
-                <h1 className="text-sm font-black">KolayRandevu Keşfet</h1>
-                <p className={`text-[11px] ${mutedText}`}>{session.user.email}</p>
+                <h1 className="text-sm font-black tracking-tight text-white">KolayRandevu Keşfet</h1>
+                <p className="text-[11px] text-slate-400">{session.user.email}</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
-              <button onClick={cycleTheme} className="p-2 rounded-xl border border-slate-300/30" title="Tema Değiştir">
-                <Palette className="w-4 h-4" />
+              <button onClick={cycleTheme} className="p-2 rounded-2xl glass-card hover:bg-white/10 transition" title="Tema Değiştir">
+                <Palette className="w-4 h-4 text-indigo-400" />
               </button>
-              <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-xl border border-slate-300/30">
-                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-2xl glass-card hover:bg-white/10 transition">
+                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-300" />}
               </button>
-              <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-rose-500 border border-rose-300/40 text-xs font-bold">
+              <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold hover:bg-rose-500/20 transition">
                 <LogOut className="w-3.5 h-3.5" /> Çıkış
               </button>
             </div>
           </div>
         </header>
 
-        <main className="max-w-5xl mx-auto px-4 py-6 pb-20">
+        <main className="max-w-5xl mx-auto px-4 py-8 pb-24 relative z-10">
           <Marketplace
             theme={theme}
             darkMode={darkMode}
@@ -861,34 +854,37 @@ export default function App() {
   if (business && !checkSubscriptionValid(business)) {
     const waText = `Merhaba, KolayRandevu Pro aktivasyonu için yazıyorum. İşletme: ${business.business_name}, E-posta: ${session.user.email}`
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-3xl border shadow-xl p-8 text-center space-y-4">
-          <Lock className="w-12 h-12 text-amber-500 mx-auto" />
-          <h1 className="text-xl font-bold">{business.is_active ? 'Abonelik Süresi Doldu' : 'Onay Bekliyor'}</h1>
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+        <div className="max-w-md w-full glass-panel rounded-3xl p-8 text-center space-y-5 text-white">
+          <div className="w-16 h-16 rounded-3xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center mx-auto">
+            <Lock className="w-8 h-8 text-amber-400" />
+          </div>
+          <h1 className="text-xl font-black">{business.is_active ? 'Abonelik Süresi Doldu' : 'Onay Bekliyor'}</h1>
+          <p className="text-xs text-slate-400">İşletmenizin aktif edilmesi için yönetici onayı gerekmektedir.</p>
           <a
             href={`https://wa.me/${formatPhoneForWA(ADMIN_WHATSAPP)}?text=${encodeURIComponent(waText)}`}
             target="_blank"
             rel="noreferrer"
-            className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold py-3 rounded-xl text-sm"
+            className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl text-xs transition shadow-lg shadow-emerald-600/30"
           >
             <MessageCircle className="w-4 h-4" /> WhatsApp Aktivasyon
           </a>
           <button
             onClick={() => detectRoleAndLoad(session.user)}
-            className="w-full bg-indigo-50 text-indigo-700 font-semibold py-2.5 rounded-xl text-xs flex justify-center gap-1"
+            className="w-full glass-card py-2.5 rounded-2xl text-xs font-bold flex justify-center items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Kontrol Et
           </button>
-          <button onClick={() => supabase.auth.signOut()} className="text-xs text-slate-500">Çıkış Yap</button>
+          <button onClick={() => supabase.auth.signOut()} className="text-xs text-slate-500 hover:text-white">Çıkış Yap</button>
         </div>
         {updateBanner}
       </div>
     )
   }
 
-  // 6. TRENDYOL PARTNER İŞLETME PANELİ (MODERN YÖNETİM)
+  // 6. TRENDYOL PARTNER İŞLETME PANELİ (FÜTÜRİSTİK GLASSMORPHISM)
   const navItems = [
-    { id: 'overview', label: 'Genel Bakış', icon: BarChart3 },
+    { id: 'overview', label: 'Genel Bakış', icon: Layers },
     { id: 'appointments', label: 'Randevular', icon: Calendar },
     { id: 'services', label: `Hizmetler (${services.length})`, icon: Scissors },
     { id: 'recall', label: `Geri Çağırma (${customersSummary.length})`, icon: Users },
@@ -896,26 +892,33 @@ export default function App() {
   ]
 
   return (
-    <div className={`min-h-screen flex flex-col md:flex-row transition-colors ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
-      {/* SOL KENAR MENÜSÜ */}
-      <aside className={`hidden md:flex w-64 shrink-0 flex-col justify-between border-r p-5 sticky top-0 h-screen ${darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
-        <div className="space-y-6">
+    <div className={`min-h-screen flex flex-col md:flex-row transition-colors relative overflow-hidden ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-800'}`}>
+      {/* 3D Işık Auraları */}
+      <div className="absolute w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] -top-40 -left-40 pointer-events-none" />
+      <div className="absolute w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-[140px] -bottom-40 -right-40 pointer-events-none" />
+
+      {/* SOL FÜTÜRİSTİK DOCK MENÜSÜ */}
+      <aside className={`hidden md:flex w-72 shrink-0 flex-col justify-between p-6 sticky top-0 h-screen z-30 ${darkMode ? 'border-r border-white/5 bg-slate-950/80 backdrop-blur-2xl' : 'border-r border-slate-200 bg-white/80 backdrop-blur-2xl'}`}>
+        <div className="space-y-8">
           <div className="flex items-center gap-3">
             <BrandLogo size="md" />
             <div className="overflow-hidden">
               <h1 className="text-sm font-black truncate">{business?.business_name}</h1>
-              <p className={`text-[11px] truncate ${mutedText}`}>{session.user.email}</p>
+              <p className="text-[11px] text-slate-400 truncate">{session.user.email}</p>
             </div>
           </div>
-          <nav className="space-y-1.5">
+          <nav className="space-y-2">
             {navItems.map((it) => {
               const I = it.icon
+              const active = activeTab === it.id
               return (
                 <button
                   key={it.id}
                   onClick={() => setActiveTab(it.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    activeTab === it.id ? `${theme.btn} text-white shadow-md` : mutedText
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+                    active
+                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/30'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
                   }`}
                 >
                   <I className="w-4 h-4" />
@@ -926,61 +929,56 @@ export default function App() {
           </nav>
         </div>
 
-        <div className="space-y-2 pt-4 border-t border-slate-200/20">
+        <div className="space-y-2.5 pt-4 border-t border-white/5">
           <button
             onClick={() => setQrModal(true)}
-            className={`w-full py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 transition ${theme.btn}`}
+            className="w-full py-3 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:opacity-95 flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition"
           >
-            <QrCode className="w-3.5 h-3.5" /> Müşteri QR Kodu
+            <QrCode className="w-4 h-4" /> Canlı QR Kodunu Aç
           </button>
           <button
             onClick={() => { navigator.clipboard.writeText(bookingLink); alert('Link kopyalandı:\n' + bookingLink) }}
-            className={`w-full py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${theme.soft}`}
+            className="w-full py-2.5 rounded-2xl text-xs font-bold glass-card flex items-center justify-center gap-2 hover:bg-white/10 transition"
           >
             <Share2 className="w-3.5 h-3.5" /> Linki Kopyala
-          </button>
-          <button
-            onClick={cycleTheme}
-            className="w-full py-2 rounded-xl border border-slate-300/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
-          >
-            <Palette className="w-3.5 h-3.5" /> {theme.name}
           </button>
           <div className="flex gap-2">
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="flex-1 py-2 rounded-xl border border-slate-300/30 text-xs flex justify-center gap-1"
+              className="flex-1 py-2.5 rounded-2xl glass-card text-xs font-bold flex justify-center items-center gap-1.5"
             >
-              {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-              {darkMode ? 'Açık' : 'Koyu'}
+              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-300" />}
+              {darkMode ? 'Gündüz' : 'Gece'}
             </button>
             <button
               onClick={() => supabase.auth.signOut()}
-              className="flex-1 py-2 rounded-xl border border-rose-300/40 text-rose-500 text-xs flex justify-center gap-1"
+              className="flex-1 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold flex justify-center items-center gap-1.5 hover:bg-rose-500/20"
             >
               <LogOut className="w-3.5 h-3.5" /> Çıkış
             </button>
           </div>
-          <p className={`text-[10px] text-center ${mutedText}`}>v{appVersion}</p>
+          <p className="text-[10px] text-center text-slate-500">KolayRandevu Pro v{appVersion}</p>
         </div>
       </aside>
 
-      {/* MOBİL ÜST MENÜ */}
-      <header className={`md:hidden border-b p-3 flex items-center justify-between sticky top-0 z-10 ${cardBg}`}>
-        <div className="flex items-center gap-2">
+      {/* MOBİL ÜST BAR */}
+      <header className="md:hidden border-b border-white/5 p-4 flex items-center justify-between sticky top-0 z-30 glass-panel">
+        <div className="flex items-center gap-2.5">
           <BrandLogo size="md" />
           <span className="font-black text-sm">{business?.business_name}</span>
         </div>
         <div className="flex gap-1.5">
-          <button onClick={() => setQrModal(true)} className="p-2 rounded-lg border border-slate-300/30"><QrCode className="w-4 h-4" /></button>
-          <button onClick={cycleTheme} className="p-2 rounded-lg border border-slate-300/30"><Palette className="w-4 h-4" /></button>
-          <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-lg border border-slate-300/30">{darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}</button>
-          <button onClick={() => supabase.auth.signOut()} className="p-2 rounded-lg text-rose-500"><LogOut className="w-4 h-4" /></button>
+          <button onClick={() => setQrModal(true)} className="p-2 rounded-xl glass-card"><QrCode className="w-4 h-4" /></button>
+          <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-xl glass-card">
+            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <button onClick={() => supabase.auth.signOut()} className="p-2 rounded-xl text-rose-400"><LogOut className="w-4 h-4" /></button>
         </div>
       </header>
 
-      {/* ANA İÇERİK */}
-      <main className="flex-1 p-4 sm:p-8 max-w-6xl mx-auto w-full space-y-6 pb-24 md:pb-8">
-        {loadingData && <p className="text-xs opacity-60">Senkronize ediliyor...</p>}
+      {/* ANA İÇERİK ALANI */}
+      <main className="flex-1 p-4 sm:p-8 max-w-6xl mx-auto w-full space-y-6 pb-28 md:pb-8 relative z-10">
+        {loadingData && <p className="text-xs text-indigo-400 animate-pulse">Veriler senkronize ediliyor...</p>}
 
         <PartnerDashboard
           theme={theme}
@@ -1066,25 +1064,27 @@ export default function App() {
 
       {/* QR KOD MODALI */}
       {qrModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-sm w-full bg-white text-slate-900 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="max-w-sm w-full glass-panel text-white rounded-3xl p-6 text-center space-y-4 shadow-2xl border border-white/20">
             <h3 className="text-lg font-black">{business?.business_name}</h3>
-            <p className="text-xs text-slate-500">
-              Bu QR kodu yazdırıp dükkan aynanıza veya camınıza yapıştırın; müşterileriniz kamerayı okutup anında çoklu sepetle randevu alsın!
+            <p className="text-xs text-slate-300">
+              Bu QR kodu yazdırıp dükkan aynanıza yapıştırın; müşteriler kamerayı okutup anında çoklu sepetle randevu alsın!
             </p>
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(bookingLink)}`}
-              alt="Online Randevu QR Kodu"
-              className="mx-auto rounded-2xl border border-slate-200 p-2 bg-white"
-            />
+            <div className="p-3 bg-white rounded-2xl inline-block shadow-xl">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(bookingLink)}`}
+                alt="Online Randevu QR Kodu"
+                className="w-56 h-56 rounded-xl"
+              />
+            </div>
             <div className="flex gap-2">
               <button
                 onClick={() => { navigator.clipboard.writeText(bookingLink); alert('Link kopyalandı!') }}
-                className={`flex-1 text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}
+                className="flex-1 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
               >
                 Linki Kopyala
               </button>
-              <button onClick={() => setQrModal(false)} className="px-4 bg-slate-100 rounded-xl text-xs font-bold">
+              <button onClick={() => setQrModal(false)} className="px-4 glass-card rounded-xl text-xs font-bold">
                 Kapat
               </button>
             </div>
@@ -1092,18 +1092,21 @@ export default function App() {
         </div>
       )}
 
-      {/* MOBİL ALT MENÜ */}
-      <nav className={`md:hidden fixed bottom-0 left-0 right-0 border-t flex justify-around py-2 z-20 ${cardBg}`}>
+      {/* MOBİL YÜZEN ALT ADA MENÜSÜ */}
+      <nav className="md:hidden fixed bottom-4 left-4 right-4 z-40 glass-panel rounded-3xl p-2 flex justify-around shadow-2xl border border-white/10">
         {navItems.map((it) => {
           const I = it.icon
+          const active = activeTab === it.id
           return (
             <button
               key={it.id}
               onClick={() => setActiveTab(it.id)}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold ${activeTab === it.id ? theme.accent : mutedText}`}
+              className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition-all ${
+                active ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400'
+              }`}
             >
               <I className="w-4 h-4" />
-              {it.label.split(' ')[0]}
+              <span className="text-[9px] font-bold">{it.label.split(' ')[0]}</span>
             </button>
           )
         })}
