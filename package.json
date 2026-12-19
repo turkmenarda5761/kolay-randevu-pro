@@ -1,7 +1,7 @@
 {
   "name": "kolay-randevu-pro",
   "private": true,
-  "version": "1.0.4",
+  "version": "2.2.0",
   "type": "module",
   "main": "main.cjs",
   "scripts": {
@@ -69,8 +69,9 @@
       ]
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false
     }
   }
 }

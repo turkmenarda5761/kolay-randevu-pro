@@ -1,121 +1,25 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase, isConfigured } from './supabaseClient'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import {
-  Calendar, Clock, Check, MessageCircle, Trash2, LogOut, Plus, Scissors,
-  Users, TrendingUp, AlertCircle, RotateCcw, Lock, RefreshCw, Share2,
-  Download, CreditCard, Copy, Building2, MapPin, Search, Store, ArrowLeft,
-  Moon, Sun, BarChart3, FileSpreadsheet, CheckCircle, Sparkles, Star, Heart,
-  FileText, X, Palette, QrCode, Pencil
+  LogOut, Download, Moon, Sun, Palette, QrCode,
+  Share2, AlertCircle, Lock, RefreshCw, MessageCircle
 } from 'lucide-react'
-
-const APP_VERSION = '2.2.0'
-const ADMIN_WHATSAPP = '905546966057'
-const CATEGORIES = ['Tümü', '❤️ Favoriler', 'Kuaför & Berber', 'Güzellik Merkezi', 'Klinik & Sağlık', 'Oto Bakım']
-const DAY_LABELS = [
-  { id: 1, short: 'Pzt' },
-  { id: 2, short: 'Sal' },
-  { id: 3, short: 'Çar' },
-  { id: 4, short: 'Per' },
-  { id: 5, short: 'Cum' },
-  { id: 6, short: 'Cmt' },
-  { id: 0, short: 'Paz' },
-]
-
-const THEMES = {
-  indigo: {
-    name: 'İndigo Pro',
-    btn: 'bg-indigo-600 hover:bg-indigo-700',
-    soft: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    grad: 'from-indigo-600 via-violet-600 to-indigo-800',
-    accent: 'text-indigo-600',
-    bar: 'from-indigo-600 to-violet-500',
-  },
-  emerald: {
-    name: 'Zümrüt Spa',
-    btn: 'bg-emerald-600 hover:bg-emerald-700',
-    soft: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    grad: 'from-emerald-600 via-teal-600 to-slate-900',
-    accent: 'text-emerald-600',
-    bar: 'from-emerald-600 to-teal-500',
-  },
-  rose: {
-    name: 'Lüks Güzellik',
-    btn: 'bg-rose-600 hover:bg-rose-700',
-    soft: 'bg-rose-50 text-rose-700 border-rose-200',
-    grad: 'from-rose-600 via-fuchsia-600 to-slate-900',
-    accent: 'text-rose-600',
-    bar: 'from-rose-600 to-fuchsia-500',
-  },
-}
-
-function BrandLogo({ size = 'md' }) {
-  const box = size === 'lg' ? 'w-20 h-20 rounded-3xl' : 'w-10 h-10 rounded-xl'
-  const icon = size === 'lg' ? 'w-10 h-10' : 'w-5 h-5'
-  return (
-    <div className={`${box} bg-gradient-to-tr from-violet-600 via-indigo-600 to-amber-400 p-[2px] shadow-xl relative shrink-0`}>
-      <div className="w-full h-full bg-slate-950 rounded-[inherit] flex items-center justify-center text-white relative overflow-hidden">
-        <Scissors className={`${icon} -rotate-12 text-amber-400 relative z-10`} />
-        <span className="absolute bottom-1 right-1.5 text-[9px] font-black tracking-widest text-indigo-300">PRO</span>
-      </div>
-    </div>
-  )
-}
-
-function toISO(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-function getTodayISO() {
-  return toISO(new Date())
-}
-
-function getTomorrowISO() {
-  const n = new Date()
-  n.setDate(n.getDate() + 1)
-  return toISO(n)
-}
-
-function formatPhoneForWA(phone) {
-  let d = String(phone).replace(/\D/g, '')
-  if (d.startsWith('0')) d = '90' + d.slice(1)
-  else if (d.length === 10 && d.startsWith('5')) d = '90' + d
-  return d
-}
-
-function isValidTRPhone(phone) {
-  return /^905\d{9}$/.test(formatPhoneForWA(phone))
-}
-
-function formatDateTR(iso) {
-  return iso ? iso.split('T')[0].split('-').reverse().join('.') : ''
-}
-
-function generateSlots(start = '09:00', end = '19:00') {
-  const [sh, sm] = String(start || '09:00').split(':').map(Number)
-  const [eh, em] = String(end || '19:00').split(':').map(Number)
-  let cur = (sh || 9) * 60 + (sm || 0)
-  const limit = (eh || 19) * 60 + (em || 0)
-  const out = []
-  while (cur <= limit && out.length < 48) {
-    out.push(`${String(Math.floor(cur / 60)).padStart(2, '0')}:${String(cur % 60).padStart(2, '0')}`)
-    cur += 30
-  }
-  return out
-}
-
-function isNewerVersion(latest, current) {
-  if (!latest || !current) return false
-  const a = String(latest).replace(/^v/, '').split('.').map(Number)
-  const b = String(current).replace(/^v/, '').split('.').map(Number)
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if ((a[i] || 0) > (b[i] || 0)) return true
-    if ((a[i] || 0) < (b[i] || 0)) return false
-  }
-  return false
-}
+import {
+  APP_VERSION,
+  ADMIN_WHATSAPP,
+  THEMES,
+  getTodayISO,
+  formatDateTR,
+  formatPhoneForWA,
+  isValidTRPhone,
+  isNewerVersion
+} from './utils'
+import AuthView, { BrandLogo, SplashScreen } from './components/AuthView'
+import Marketplace from './components/Marketplace'
+import PartnerDashboard from './components/PartnerDashboard'
 
 export default function App() {
   const [themeKey, setThemeKey] = useState(() => localStorage.getItem('kr_theme') || 'indigo')
@@ -124,8 +28,9 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true)
   const [session, setSession] = useState(null)
   const [loadingAuth, setLoadingAuth] = useState(true)
-  const [userRole, setUserRole] = useState(null)
+  const [userRole, setUserRole] = useState(null) // 'customer' | 'business'
 
+  // Giriş / Kayıt
   const [authTab, setAuthTab] = useState('customer')
   const [isRegister, setIsRegister] = useState(false)
   const [email, setEmail] = useState('')
@@ -137,6 +42,7 @@ export default function App() {
 
   const publicUserId = new URLSearchParams(window.location.search).get('randevu')
 
+  // İşletme State'leri
   const [activeTab, setActiveTab] = useState('overview')
   const [business, setBusiness] = useState(null)
   const [services, setServices] = useState([])
@@ -156,6 +62,7 @@ export default function App() {
   const [formWorkEnd, setFormWorkEnd] = useState('19:00')
   const [formClosedDays, setFormClosedDays] = useState([])
 
+  // Güncelleme & QR Modalı
   const [appVersion, setAppVersion] = useState(APP_VERSION)
   const [updateInfo, setUpdateInfo] = useState(null)
   const [apkUpdate, setApkUpdate] = useState(null)
@@ -171,7 +78,6 @@ export default function App() {
   const [clientNote, setClientNote] = useState('')
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
-  const [selectedDayPill, setSelectedDayPill] = useState('')
   const [editAppt, setEditAppt] = useState(null)
 
   // Hizmet Form & Düzenleme
@@ -181,7 +87,6 @@ export default function App() {
   const [editSvc, setEditSvc] = useState(null)
 
   // Müşteri Pazaryeri
-  const [custTab, setCustTab] = useState('explore')
   const [marketBusinesses, setMarketBusinesses] = useState([])
   const [marketSearch, setMarketSearch] = useState('')
   const [marketCat, setMarketCat] = useState('Tümü')
@@ -191,23 +96,17 @@ export default function App() {
   const [favorites, setFavorites] = useState(() => {
     try { return JSON.parse(localStorage.getItem('kr_favorites') || '[]') } catch { return [] }
   })
-
-  // Yorum Modal
   const [reviewAppt, setReviewAppt] = useState(null)
-  const [reviewRating, setReviewRating] = useState(5)
-  const [reviewComment, setReviewComment] = useState('')
 
-  // Online Randevu Kartı
+  // Online Randevu
   const [pubBusiness, setPubBusiness] = useState(null)
   const [pubServices, setPubServices] = useState([])
   const [bookedSlots, setBookedSlots] = useState([])
-  const [pubSelectedSvc, setPubSelectedSvc] = useState(null)
-  const [pubName, setPubName] = useState('')
-  const [pubPhone, setPubPhone] = useState('')
   const [pubDate, setPubDate] = useState(getTodayISO())
   const [pubTime, setPubTime] = useState('')
+  const [pubName, setPubName] = useState('')
+  const [pubPhone, setPubPhone] = useState('')
   const [pubNote, setPubNote] = useState('')
-  const [pubCopiedIban, setPubCopiedIban] = useState(false)
   const [pubSuccess, setPubSuccess] = useState(false)
 
   function cycleTheme() {
@@ -217,11 +116,13 @@ export default function App() {
     localStorage.setItem('kr_theme', next)
   }
 
+  // 1. Açılış Animasyonu Timer
   useEffect(() => {
-    const t = setTimeout(() => setShowSplash(false), 1800)
+    const t = setTimeout(() => setShowSplash(false), 2000)
     return () => clearTimeout(t)
   }, [])
 
+  // 2. Electron & Android APK Güncelleme Kontrolü
   useEffect(() => {
     if (window.electronAPI) {
       window.electronAPI.getAppVersion().then((v) => setAppVersion(v)).catch(() => {})
@@ -241,6 +142,7 @@ export default function App() {
     }
   }, [])
 
+  // 3. Android Deep Link (Google Giriş Geri Dönüşü)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     let handle = null
@@ -259,7 +161,6 @@ export default function App() {
           return
         }
       }
-
       const qs = url.split('?')[1]?.split('#')[0]
       if (qs) {
         const code = new URLSearchParams(qs).get('code')
@@ -267,11 +168,10 @@ export default function App() {
       }
     }).then((h) => { handle = h })
 
-    return () => {
-      if (handle) handle.remove()
-    }
+    return () => { if (handle) handle.remove() }
   }, [])
 
+  // 4. Yorumları Çek
   useEffect(() => {
     if (isConfigured) {
       supabase
@@ -283,9 +183,11 @@ export default function App() {
     }
   }, [session])
 
+  // 5. Auth Oturumunu Dinle
   useEffect(() => {
     if (!isConfigured) { setLoadingAuth(false); return }
     if (publicUserId) { loadPublicBusiness(publicUserId); return }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setLoadingAuth(false)
@@ -294,6 +196,7 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [publicUserId])
 
+  // 6. Rol Algılama & Veri Yükleme
   useEffect(() => {
     if (session?.user && !publicUserId) {
       detectRoleAndLoad(session.user)
@@ -307,6 +210,7 @@ export default function App() {
     }
   }, [session, publicUserId])
 
+  // 7. Dolu Saatleri Canlı Çek
   useEffect(() => {
     const id = publicUserId || selectedBiz?.id
     if (id && pubDate) {
@@ -428,7 +332,6 @@ export default function App() {
   async function openShopForCustomer(biz) {
     setSelectedBiz(biz)
     setPubBusiness(biz)
-    setPubSelectedSvc(null)
     setPubTime('')
     setPubSuccess(false)
     const { data: svcs } = await supabase.from('services').select('*').eq('user_id', biz.id)
@@ -439,30 +342,33 @@ export default function App() {
     return Boolean(biz?.is_active) && (!biz?.subscription_ends_at || new Date(biz.subscription_ends_at) > new Date())
   }
 
-  async function handlePublicBooking(e) {
+  // Müşteri Çoklu Sepet Randevusu Kaydetme
+  async function handlePublicBooking(e, mergedService) {
     e.preventDefault()
     const targetBizId = publicUserId || selectedBiz?.id
-    if (!targetBizId || !pubSelectedSvc) { alert('Lütfen bir hizmet seçin.'); return }
+    if (!targetBizId || !mergedService) return
     if (!pubTime) { alert('Lütfen uygun bir saat seçin.'); return }
     if (!isValidTRPhone(pubPhone)) {
       alert('Lütfen geçerli bir cep telefonu numarası girin! (Örn: 0555 123 45 67)')
       return
     }
+
     const { error } = await supabase.from('appointments').insert({
       user_id: targetBizId,
       customer_id: session?.user?.id || null,
       client_name: pubName.trim(),
       client_phone: pubPhone.trim(),
-      service_name: pubSelectedSvc.name,
-      price: pubSelectedSvc.price,
+      service_name: mergedService.name,
+      price: mergedService.price,
       appt_date: pubDate,
       appt_time: pubTime,
-      notes: `${pubNote.trim() ? pubNote.trim() + ' | ' : ''}Kapora: ${pubBusiness?.deposit_price || 0} TL IBAN'a gönderildi bildirildi`,
+      notes: `${pubNote.trim() ? pubNote.trim() + ' | ' : ''}Kapora: ${pubBusiness?.deposit_price || selectedBiz?.deposit_price || 0} TL IBAN'a gönderildi bildirildi`,
       status: 'pending',
     })
+
     if (error) {
       if (error.code === '23505') {
-        alert('Bu saat az önce başka bir müşteri tarafından alındı! Başka saat seçin.')
+        alert('Bu saat az önce başka bir müşteri tarafından alındı! Lütfen başka bir saat seçin.')
         setBookedSlots((p) => [...p, pubTime])
         setPubTime('')
       } else {
@@ -480,32 +386,6 @@ export default function App() {
     const { error } = await supabase.from('appointments').delete().eq('id', id)
     if (error) alert('İptal edilemedi: ' + error.message)
     else setMyAppointments((p) => p.filter((a) => a.id !== id))
-  }
-
-  async function handleSubmitReview(e) {
-    e.preventDefault()
-    if (!reviewAppt || !session?.user) return
-    const { data, error } = await supabase
-      .from('reviews')
-      .insert({
-        business_id: reviewAppt.user_id,
-        customer_id: session.user.id,
-        appointment_id: reviewAppt.id,
-        customer_name: reviewAppt.client_name || session.user.email?.split('@')[0] || 'Müşteri',
-        rating: reviewRating,
-        comment: reviewComment.trim(),
-      })
-      .select()
-      .single()
-    if (error) {
-      alert('Yorum gönderilemedi: ' + error.message)
-    } else {
-      setAllReviews((p) => [data, ...p])
-      setReviewAppt(null)
-      setReviewRating(5)
-      setReviewComment('')
-      alert('Değerlendirmeniz için teşekkürler!')
-    }
   }
 
   async function handleAuth(e) {
@@ -558,6 +438,7 @@ export default function App() {
     setAuthMsg({ type: '', text: '' })
     localStorage.setItem('oauth_pending_role', authTab)
     localStorage.setItem('login_expected_role', authTab)
+
     if (Capacitor.isNativePlatform()) {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -570,6 +451,7 @@ export default function App() {
       if (data?.url) await Browser.open({ url: data.url })
       return
     }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },
@@ -598,23 +480,31 @@ export default function App() {
       .eq('id', business.id)
       .select()
       .single()
+
     if (error) alert('Kaydedilemedi: ' + error.message)
     else if (data) {
       setBusiness(data)
-      alert('İşletme profili, saatler ve IBAN bilgileri kaydedildi!')
+      alert('İşletme profili, çalışma saatleri ve IBAN bilgileri kaydedildi!')
     }
+  }
+
+  function toggleClosedDay(dayId) {
+    setFormClosedDays((prev) =>
+      prev.includes(dayId) ? prev.filter((d) => d !== dayId) : [...prev, dayId]
+    )
   }
 
   async function handleAddAppointment(e) {
     e.preventDefault()
     if (!isValidTRPhone(clientPhone)) {
-      alert('Lütfen geçerli bir cep telefonu numarası girin! (Örn: 0555 123 45 67)')
+      alert('Lütfen geçerli bir cep telefonu numarası girin!')
       return
     }
     if (appointments.some((a) => a.appt_date === apptDate && a.appt_time === apptTime && a.status !== 'cancelled')) {
       alert(`${formatDateTR(apptDate)} saat ${apptTime} zaten dolu!`)
       return
     }
+
     const { data, error } = await supabase
       .from('appointments')
       .insert({
@@ -630,6 +520,7 @@ export default function App() {
       })
       .select()
       .single()
+
     if (error) { alert('Hata: ' + error.message); return }
     setAppointments((p) => [...p, data].sort((a, b) => (a.appt_date + a.appt_time).localeCompare(b.appt_date + b.appt_time)))
     setClientName('')
@@ -656,9 +547,10 @@ export default function App() {
       .eq('id', editAppt.id)
       .select()
       .single()
+
     if (error) alert('Güncellenemedi: ' + error.message)
     else if (data) {
-      setAppointments((p) => p.map((a) => (a.id === data.id ? data : a)).sort((a, b) => (a.appt_date + a.appt_time).localeCompare(b.appt_date + b.appt_time)))
+      setAppointments((p) => p.map((a) => (a.id === data.id ? data : a)))
       setEditAppt(null)
     }
   }
@@ -674,7 +566,7 @@ export default function App() {
   }
 
   async function deleteAppointment(id) {
-    if (!confirm('Randevuyu tamamen silmek istediğinize emin misiniz?')) return
+    if (!confirm('Randevuyu silmek istediğinize emin misiniz?')) return
     const { error } = await supabase.from('appointments').delete().eq('id', id)
     if (!error) setAppointments((p) => p.filter((a) => a.id !== id))
   }
@@ -691,6 +583,7 @@ export default function App() {
       })
       .select()
       .single()
+
     if (error) { alert('Hata: ' + error.message); return }
     setServices((p) => [data, ...p])
     setNewSvcName('')
@@ -711,6 +604,7 @@ export default function App() {
       .eq('id', editSvc.id)
       .select()
       .single()
+
     if (error) alert('Güncellenemedi: ' + error.message)
     else if (data) {
       setServices((p) => p.map((s) => (s.id === data.id ? data : s)))
@@ -721,27 +615,6 @@ export default function App() {
   async function deleteService(id) {
     const { error } = await supabase.from('services').delete().eq('id', id)
     if (!error) setServices((p) => p.filter((s) => s.id !== id))
-  }
-
-  function exportAppointmentsCSV() {
-    const headers = ['Müşteri', 'Telefon', 'Hizmet', 'Ücret (TL)', 'Tarih', 'Saat', 'Durum', 'Not']
-    const rows = appointments.map((a) => [
-      a.client_name,
-      a.client_phone,
-      a.service_name,
-      a.price,
-      formatDateTR(a.appt_date),
-      a.appt_time,
-      a.status === 'completed' ? 'Onaylandı' : a.status === 'cancelled' ? 'Gelmedi/İptal' : 'Bekliyor',
-      a.notes || '',
-    ])
-    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `randevular-${getTodayISO()}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
   }
 
   function sendWA(phone, msg) {
@@ -773,128 +646,7 @@ export default function App() {
     sendWA(c.phone, `Merhaba ${c.name}, ${business?.business_name || 'İşletmemiz'} olarak sizi özledik! Bu haftaya özel randevu oluşturmak isterseniz bekleriz.`)
   }
 
-  const today = getTodayISO()
-  const tomorrow = getTomorrowISO()
   const bookingLink = session?.user ? `${window.location.origin}?randevu=${session.user.id}` : ''
-
-  const stats = useMemo(() => {
-    const svcCount = new Map()
-    const svcRev = new Map()
-    appointments.filter((a) => a.status !== 'cancelled').forEach((a) => {
-      svcCount.set(a.service_name, (svcCount.get(a.service_name) || 0) + 1)
-      if (a.status === 'completed') {
-        svcRev.set(a.service_name, (svcRev.get(a.service_name) || 0) + Number(a.price || 0))
-      }
-    })
-    let topService = '-'
-    let tc = 0
-    for (const [k, v] of svcCount.entries()) {
-      if (v > tc) { tc = v; topService = k }
-    }
-    const revenue = appointments.filter((a) => a.status === 'completed').reduce((s, a) => s + Number(a.price || 0), 0)
-    const serviceBreakdown = Array.from(svcRev.entries())
-      .map(([name, total]) => ({ name, total, pct: revenue > 0 ? Math.round((total / revenue) * 100) : 0 }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5)
-    return {
-      todayCount: appointments.filter((a) => a.appt_date === today && a.status !== 'cancelled').length,
-      pendingCount: appointments.filter((a) => a.status === 'pending').length,
-      revenue,
-      topService,
-      serviceBreakdown,
-    }
-  }, [appointments, today])
-
-  const next7DaysPills = useMemo(() => {
-    const list = []
-    for (let i = 0; i < 7; i++) {
-      const d = new Date()
-      d.setDate(d.getDate() + i)
-      const iso = toISO(d)
-      const count = appointments.filter((a) => a.appt_date === iso && a.status !== 'cancelled').length
-      const dayShort = DAY_LABELS.find((x) => x.id === d.getDay())?.short || ''
-      list.push({
-        iso,
-        label: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : `${String(d.getDate()).padStart(2, '0')} ${dayShort}`,
-        count,
-      })
-    }
-    return list
-  }, [appointments])
-
-  const nextUpcomingAppt = useMemo(() => {
-    const nowT = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
-    return appointments.find((a) => a.status === 'pending' && (a.appt_date > today || (a.appt_date === today && a.appt_time >= nowT))) || null
-  }, [appointments, today])
-
-  const last7DaysChart = useMemo(() => {
-    const days = []
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      const iso = toISO(d)
-      days.push({
-        iso,
-        label: `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`,
-        total: appointments.filter((a) => a.appt_date === iso && a.status === 'completed').reduce((s, a) => s + Number(a.price || 0), 0),
-      })
-    }
-    const max = Math.max(...days.map((d) => d.total), 1)
-    return days.map((d) => ({ ...d, pct: Math.round((d.total / max) * 100) }))
-  }, [appointments])
-
-  const filteredAppointments = useMemo(() => {
-    const q = search.toLowerCase().trim()
-    return appointments.filter((a) => {
-      if (q && !a.client_name.toLowerCase().includes(q) && !a.service_name.toLowerCase().includes(q)) return false
-      if (selectedDayPill && a.appt_date !== selectedDayPill) return false
-      if (filterStatus === 'today') return a.appt_date === today
-      if (filterStatus === 'tomorrow') return a.appt_date === tomorrow
-      if (filterStatus !== 'all') return a.status === filterStatus
-      return true
-    })
-  }, [appointments, search, filterStatus, selectedDayPill, today, tomorrow])
-
-  const customersSummary = useMemo(() => {
-    const map = new Map()
-    appointments.forEach((a) => {
-      const key = formatPhoneForWA(a.client_phone) || a.client_name.toLowerCase()
-      const ex = map.get(key)
-      if (!ex) {
-        map.set(key, {
-          key,
-          name: a.client_name,
-          phone: a.client_phone,
-          lastDate: a.appt_date,
-          visits: 1,
-          noShows: a.status === 'cancelled' ? 1 : 0,
-          totalSpent: a.status === 'completed' ? Number(a.price || 0) : 0,
-        })
-      } else {
-        ex.visits += 1
-        if (a.status === 'cancelled') ex.noShows += 1
-        if (a.appt_date > ex.lastDate) ex.lastDate = a.appt_date
-        if (a.status === 'completed') ex.totalSpent += Number(a.price || 0)
-      }
-    })
-    return Array.from(map.values())
-      .map((c) => ({ ...c, daysSince: Math.max(0, Math.floor((Date.now() - new Date(c.lastDate)) / 86400000)) }))
-      .sort((a, b) => b.daysSince - a.daysSince)
-  }, [appointments])
-
-  const filteredMarket = useMemo(() => {
-    const q = marketSearch.toLowerCase().trim()
-    const list = marketBusinesses.filter((b) => {
-      if (marketCat === '❤️ Favoriler' && !favorites.includes(b.id)) return false
-      if (marketCat !== 'Tümü' && marketCat !== '❤️ Favoriler' && (b.category || 'Kuaför & Berber') !== marketCat) return false
-      return !q || b.business_name.toLowerCase().includes(q) || (b.city || '').toLowerCase().includes(q)
-    })
-    if (marketSort === 'rating') {
-      return [...list].sort((a, b) => (getBizRating(b.id)?.avg || 0) - (getBizRating(a.id)?.avg || 0))
-    }
-    return list
-  }, [marketBusinesses, marketSearch, marketCat, marketSort, favorites, allReviews])
-
   const cardBg = darkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-800'
   const inputBg = darkMode ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-400' : 'bg-white border-slate-300 text-slate-900'
   const mutedText = darkMode ? 'text-slate-400' : 'text-slate-500'
@@ -905,11 +657,7 @@ export default function App() {
         <>
           <div>
             <p className="text-xs font-bold text-indigo-300">
-              {updateInfo.status === 'available'
-                ? `Yeni Güncelleme (v${updateInfo.version})`
-                : updateInfo.status === 'downloading'
-                ? `İndiriliyor... %${Math.round(updateInfo.percent || 0)}`
-                : 'Hazır! Yeniden başlatılıyor...'}
+              {updateInfo.status === 'available' ? `Yeni Güncelleme (v${updateInfo.version})` : updateInfo.status === 'downloading' ? `İndiriliyor... %${Math.round(updateInfo.percent || 0)}` : 'Hazır! Yeniden başlatılıyor...'}
             </p>
             <p className="text-[11px] text-slate-300">Yeni özellikleri kullanmak için güncelleyin.</p>
           </div>
@@ -928,7 +676,12 @@ export default function App() {
             <p className="text-xs font-bold text-amber-300">📱 Yeni APK Mevcut (v{apkUpdate.latest_version})</p>
             <p className="text-[11px] text-slate-300">{apkUpdate.release_notes || 'Yeni sürümü hemen indirin.'}</p>
           </div>
-          <a href={apkUpdate.download_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
+          <a
+            href={apkUpdate.download_url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0"
+          >
             <Download className="w-3.5 h-3.5" /> İndir
           </a>
         </>
@@ -936,244 +689,101 @@ export default function App() {
     </div>
   )
 
-  function renderBookingCard(showBackBtn = false) {
-    const bizRating = getBizRating(pubBusiness.id)
-    const isDayClosed = Array.isArray(pubBusiness.closed_days) && pubBusiness.closed_days.includes(new Date(pubDate + 'T12:00:00').getDay())
-    const slots = generateSlots(pubBusiness.work_start, pubBusiness.work_end)
-    return (
-      <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-5 mx-auto text-slate-800">
-        {showBackBtn && (
-          <button onClick={() => setSelectedBiz(null)} className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600">
-            <ArrowLeft className="w-4 h-4" /> Tüm Salonlara Dön
-          </button>
-        )}
-        <div className="text-center space-y-2 flex flex-col items-center">
-          <BrandLogo size="lg" />
-          <h1 className="text-2xl font-black text-slate-900 pt-1">{pubBusiness.business_name}</h1>
-          <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap justify-center">
-            {pubBusiness.city && (
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pubBusiness.business_name + ' ' + pubBusiness.city)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-full font-semibold text-slate-700"
-              >
-                <MapPin className="w-3.5 h-3.5 text-rose-500" /> {pubBusiness.city} (Harita)
-              </a>
-            )}
-            {pubBusiness.phone && (
-              <a
-                href={`https://wa.me/${formatPhoneForWA(pubBusiness.phone)}?text=${encodeURIComponent(`Merhaba ${pubBusiness.business_name}, randevu hakkında bilgi almak istiyorum.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-full font-semibold text-emerald-700"
-              >
-                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp'tan Sor
-              </a>
-            )}
-            {bizRating && (
-              <span className="flex items-center gap-1 font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {bizRating.avg} ({bizRating.count})
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-slate-400">Saatler: {pubBusiness.work_start || '09:00'} – {pubBusiness.work_end || '19:00'}</p>
-        </div>
-
-        {pubSuccess ? (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl text-center space-y-3">
-            <Check className="w-12 h-12 text-emerald-600 mx-auto" />
-            <h2 className="font-bold text-lg">Randevu Talebiniz Alındı!</h2>
-            <p className="text-xs">Durumu "Randevularım" sekmesinden takip edebilirsiniz.</p>
-            <button onClick={() => { setPubSuccess(false); setPubTime('') }} className="text-xs font-bold underline">Yeni Randevu Al</button>
-          </div>
-        ) : (
-          <form onSubmit={handlePublicBooking} className="space-y-4">
-            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-              {pubServices.length === 0 ? (
-                <p className="text-xs text-slate-400 p-3 bg-slate-50 rounded-xl">Henüz hizmet eklenmemiş.</p>
-              ) : (
-                pubServices.map((s) => (
-                  <div
-                    key={s.id}
-                    onClick={() => setPubSelectedSvc(s)}
-                    className={`p-3 rounded-2xl border text-xs flex justify-between cursor-pointer ${pubSelectedSvc?.id === s.id ? 'border-indigo-600 bg-indigo-50 font-bold' : 'border-slate-200'}`}
-                  >
-                    <span>{s.name} ({s.duration_min} dk)</span>
-                    <span className={`font-bold ${theme.accent}`}>{Number(s.price).toLocaleString('tr-TR')} ₺</span>
-                  </div>
-                ))
-              )}
-            </div>
-            <input type="date" required min={getTodayISO()} value={pubDate} onChange={(e) => { setPubDate(e.target.value); setPubTime('') }} className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
-            {isDayClosed ? (
-              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-center text-xs font-bold text-rose-700">
-                Bu işletme seçtiğiniz günde kapalıdır.
-              </div>
-            ) : (
-              <div className="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto p-1 bg-slate-50 rounded-2xl border border-slate-200">
-                {slots.map((t) => {
-                  const isB = bookedSlots.includes(t)
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      disabled={isB}
-                      onClick={() => setPubTime(t)}
-                      className={`py-1.5 rounded-xl text-xs font-bold ${isB ? 'bg-rose-50 text-rose-300 line-through' : pubTime === t ? `${theme.btn} text-white` : 'bg-white text-slate-700 border border-slate-200'}`}
-                    >
-                      {t}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              <input type="text" required placeholder="Adınız Soyadınız" value={pubName} onChange={(e) => setPubName(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
-              <input type="tel" required placeholder="05XXXXXXXXX" value={pubPhone} onChange={(e) => setPubPhone(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
-            </div>
-            <input type="text" placeholder="Not (İsteğe Bağlı)" value={pubNote} onChange={(e) => setPubNote(e.target.value)} className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
-            {pubBusiness?.iban && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-1.5 text-xs">
-                <p className="font-bold text-amber-900 flex items-center gap-1.5"><CreditCard className="w-4 h-4" /> Kapora: {pubBusiness.deposit_price ?? 150} ₺</p>
-                <div className="bg-white p-2 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
-                  <div className="overflow-hidden">
-                    <p className="text-[10px] text-slate-400 font-bold">{pubBusiness.iban_name || pubBusiness.business_name}</p>
-                    <p className="font-mono font-bold text-xs truncate">{pubBusiness.iban}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => { navigator.clipboard.writeText(pubBusiness.iban); setPubCopiedIban(true); setTimeout(() => setPubCopiedIban(false), 2000) }}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-bold shrink-0"
-                  >
-                    {pubCopiedIban ? 'Kopyalandı' : 'Kopyala'}
-                  </button>
-                </div>
-              </div>
-            )}
-            <button disabled={isDayClosed} type="submit" className={`w-full disabled:opacity-40 text-white font-bold py-3 rounded-2xl text-sm shadow-lg ${theme.btn}`}>
-              {pubBusiness?.iban ? 'Kaporayı Gönderdim, Onayla' : 'Randevuyu Onayla'}
-            </button>
-          </form>
-        )}
-
-        {bizRating && (
-          <div className="pt-3 border-t border-slate-100 space-y-2 max-h-36 overflow-y-auto">
-            <h3 className="text-xs font-bold text-slate-700">Müşteri Yorumları ({bizRating.count})</h3>
-            {bizRating.list.slice(0, 5).map((r) => (
-              <div key={r.id} className="bg-slate-50 p-2.5 rounded-xl text-xs">
-                <div className="flex justify-between font-bold">
-                  <span>{r.customer_name}</span>
-                  <span className="text-amber-500">{'★'.repeat(r.rating)}</span>
-                </div>
-                {r.comment && <p className="text-slate-600 text-[11px]">{r.comment}</p>}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  // SİNEMATİK LÜKS AÇILIŞ ANİMASYONU
+  // 1. SİNEMATİK AÇILIŞ ANİMASYONU
   if (showSplash && !publicUserId) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white select-none relative overflow-hidden">
-        <div className="absolute w-[520px] h-[520px] bg-indigo-600/20 rounded-full blur-3xl animate-pulse -top-36 -left-36" />
-        <div className="absolute w-[520px] h-[520px] bg-amber-500/15 rounded-full blur-3xl animate-pulse -bottom-36 -right-36" />
-        <div className="relative z-10 flex flex-col items-center space-y-6">
-          <div className="relative flex items-center justify-center">
-            <div className="w-28 h-28 rounded-full border border-indigo-400/30 animate-ping absolute" />
-            <div className="w-24 h-24 rounded-full border border-amber-400/40 animate-pulse absolute" />
-            <div className="relative animate-bounce"><BrandLogo size="lg" /></div>
-          </div>
-          <div className="text-center space-y-1.5">
-            <h1 className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-white via-indigo-100 to-amber-200 bg-clip-text text-transparent">
-              KolayRandevu Pro
-            </h1>
-            <p className="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Randevu & Güzellik Pazaryeri
-            </p>
-          </div>
-          <div className="w-56 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400 animate-pulse w-full" />
-          </div>
-          <span className="text-[10px] text-slate-500">Sürüm v{appVersion}</span>
-        </div>
-      </div>
-    )
+    return <SplashScreen appVersion={appVersion} />
   }
 
+  // 2. DOĞRUDAN LİNKLE GİREN MÜŞTERİ (?randevu=...)
   if (publicUserId) {
-    if (loadingAuth) return <div className="min-h-screen flex items-center justify-center">Yükleniyor...</div>
+    if (loadingAuth) return <div className="min-h-screen flex items-center justify-center text-slate-500">Yükleniyor...</div>
     if (!pubBusiness) return <div className="min-h-screen flex items-center justify-center text-rose-600 font-bold">İşletme bulunamadı.</div>
-    return <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">{renderBookingCard(false)}</div>
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+        <Marketplace
+          theme={theme}
+          darkMode={false}
+          cardBg="bg-white border-slate-200 text-slate-800"
+          inputBg="bg-white border-slate-300 text-slate-900"
+          mutedText="text-slate-500"
+          marketBusinesses={[pubBusiness]}
+          marketSearch=""
+          setMarketSearch={() => {}}
+          marketCat="Tümü"
+          setMarketCat={() => {}}
+          marketSort="newest"
+          setMarketSort={() => {}}
+          favorites={[]}
+          toggleFavorite={() => {}}
+          getBizRating={getBizRating}
+          openShopForCustomer={() => {}}
+          selectedBiz={pubBusiness}
+          setSelectedBiz={() => {}}
+          pubServices={pubServices}
+          bookedSlots={bookedSlots}
+          pubDate={pubDate}
+          setPubDate={setPubDate}
+          pubTime={pubTime}
+          setPubTime={setPubTime}
+          pubName={pubName}
+          setPubName={setPubName}
+          pubPhone={pubPhone}
+          setPubPhone={setPubPhone}
+          pubNote={pubNote}
+          setPubNote={setPubNote}
+          pubSuccess={pubSuccess}
+          setPubSuccess={setPubSuccess}
+          handlePublicBooking={handlePublicBooking}
+          myAppointments={[]}
+          handleCancelCustomerAppointment={() => {}}
+          setReviewAppt={() => {}}
+          allReviews={allReviews}
+          userEmail={null}
+        />
+      </div>
+    )
   }
 
   if (!isConfigured) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <AlertCircle className="w-5 h-5 mr-2 text-rose-500" />
-        Supabase ayarlarını kontrol edin.
+        Supabase .env ayarlarını kontrol edin.
       </div>
     )
   }
 
   if (loadingAuth) return <div className="min-h-screen flex items-center justify-center">Yükleniyor...</div>
 
+  // 3. GİRİŞ / KAYIT EKRANI
   if (!session) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-7 sm:p-8 space-y-5">
-          <div className="text-center space-y-1.5 flex flex-col items-center">
-            <BrandLogo size="lg" />
-            <h1 className="text-2xl font-black text-slate-900 pt-1">KolayRandevu Pro</h1>
-          </div>
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
-            <button type="button" onClick={() => { setAuthTab('customer'); setAuthMsg({ type: '', text: '' }) }} className={`py-2.5 rounded-xl text-xs font-bold ${authTab === 'customer' ? `bg-white ${theme.accent} shadow-sm` : 'text-slate-500'}`}>
-              👤 Müşteri Hesabı
-            </button>
-            <button type="button" onClick={() => { setAuthTab('business'); setAuthMsg({ type: '', text: '' }) }} className={`py-2.5 rounded-xl text-xs font-bold ${authTab === 'business' ? `bg-white ${theme.accent} shadow-sm` : 'text-slate-500'}`}>
-              ✂️ İşletme / Kuaför
-            </button>
-          </div>
-          {!window.electronAPI && (
-            <button type="button" onClick={handleGoogleLogin} className="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold py-2.5 rounded-xl border border-slate-300 text-xs shadow-sm">
-              <span className={`font-black ${theme.accent}`}>G</span>
-              {authTab === 'customer' ? 'Google ile Müşteri Girişi' : 'Google ile İşletme Girişi'}
-            </button>
-          )}
-          {authMsg.text && (
-            <div className={`p-3 rounded-xl text-xs font-medium ${authMsg.type === 'error' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
-              {authMsg.text}
-            </div>
-          )}
-          <form onSubmit={handleAuth} className="space-y-3">
-            {isRegister && authTab === 'business' && (
-              <input type="text" required placeholder="İşletme Adı" value={regBusinessName} onChange={(e) => setRegBusinessName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            )}
-            {isRegister && (
-              <input type="tel" required placeholder="05XX XXX XX XX" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            )}
-            <input type="email" required placeholder="E-posta" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            <input type="password" required minLength={6} placeholder="Şifre (en az 6 karakter)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" disabled={authSubmitting} className={`w-full text-white font-semibold py-2.5 rounded-xl text-sm ${theme.btn}`}>
-              {authSubmitting ? 'İşleniyor...' : isRegister ? 'Hesap Oluştur' : 'Giriş Yap'}
-            </button>
-          </form>
-          <p className="text-center text-xs text-slate-500">
-            {isRegister ? 'Hesabınız var mı?' : 'Hesabınız yok mu?'}{' '}
-            <button type="button" onClick={() => { setIsRegister(!isRegister); setAuthMsg({ type: '', text: '' }) }} className={`${theme.accent} font-semibold hover:underline`}>
-              {isRegister ? 'Giriş Yap' : 'Kayıt Ol'}
-            </button>
-          </p>
-        </div>
-        {updateBanner}
-      </div>
+      <AuthView
+        theme={theme}
+        authTab={authTab}
+        setAuthTab={setAuthTab}
+        isRegister={isRegister}
+        setIsRegister={setIsRegister}
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        regPhone={regPhone}
+        setRegPhone={setRegPhone}
+        regBusinessName={regBusinessName}
+        setRegBusinessName={setRegBusinessName}
+        authMsg={authMsg}
+        setAuthMsg={setAuthMsg}
+        authSubmitting={authSubmitting}
+        onSubmit={handleAuth}
+        onGoogleLogin={handleGoogleLogin}
+        showGoogle={!window.electronAPI}
+        updateBanner={updateBanner}
+      />
     )
   }
 
-  // MÜŞTERİ PAZARYERİ
+  // 4. MÜŞTERİ PAZARYERİ EKRANI
   if (userRole === 'customer') {
     return (
       <div className={`min-h-screen transition-colors ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
@@ -1187,159 +797,67 @@ export default function App() {
               </div>
             </div>
             <div className="flex items-center gap-1.5">
-              <button onClick={cycleTheme} className="p-2 rounded-xl border border-slate-300/30"><Palette className="w-4 h-4" /></button>
+              <button onClick={cycleTheme} className="p-2 rounded-xl border border-slate-300/30" title="Tema Değiştir">
+                <Palette className="w-4 h-4" />
+              </button>
               <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-xl border border-slate-300/30">
                 {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
               </button>
-              <button onClick={() => supabase.auth.signOut()} className="p-2 rounded-xl text-rose-500"><LogOut className="w-4 h-4" /></button>
+              <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-rose-500 border border-rose-300/40 text-xs font-bold">
+                <LogOut className="w-3.5 h-3.5" /> Çıkış
+              </button>
             </div>
-          </div>
-          <div className="max-w-5xl mx-auto px-4 flex gap-2 border-t border-slate-200/20 pt-1">
-            <button onClick={() => { setCustTab('explore'); setSelectedBiz(null) }} className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 ${custTab === 'explore' ? `border-indigo-500 ${theme.accent}` : `border-transparent ${mutedText}`}`}>
-              <Store className="w-4 h-4" /> Salonlar ({marketBusinesses.length})
-            </button>
-            <button onClick={() => { setCustTab('my_appts'); setSelectedBiz(null) }} className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 ${custTab === 'my_appts' ? `border-indigo-500 ${theme.accent}` : `border-transparent ${mutedText}`}`}>
-              <Calendar className="w-4 h-4" /> Randevularım ({myAppointments.length})
-            </button>
           </div>
         </header>
 
         <main className="max-w-5xl mx-auto px-4 py-6 pb-20">
-          {custTab === 'explore' && (selectedBiz ? renderBookingCard(true) : (
-            <div className="space-y-5">
-              <div className={`bg-gradient-to-r ${theme.grad} rounded-3xl p-6 text-white shadow-xl`}>
-                <h2 className="text-xl font-black">Şehrindeki En İyi Salonları Keşfet</h2>
-                <p className="text-xs text-white/80 mt-1">Canlı boş saatleri gör, puanları incele, beklemeden randevu al.</p>
-              </div>
-              <div className={`p-4 rounded-2xl border space-y-3 ${cardBg}`}>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                    <input type="text" placeholder="Kuaför veya şehir ara..." value={marketSearch} onChange={(e) => setMarketSearch(e.target.value)} className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                  </div>
-                  <select value={marketSort} onChange={(e) => setMarketSort(e.target.value)} className={`px-3 py-2 rounded-xl border text-xs font-bold ${inputBg}`}>
-                    <option value="newest">En Yeniler</option>
-                    <option value="rating">⭐ En Yüksek Puanlılar</option>
-                  </select>
-                </div>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {CATEGORIES.map((c) => (
-                    <button key={c} onClick={() => setMarketCat(c)} className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${marketCat === c ? `${theme.btn} text-white` : darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredMarket.map((b) => {
-                  const isFav = favorites.includes(b.id)
-                  const rating = getBizRating(b.id)
-                  return (
-                    <div key={b.id} className={`rounded-3xl border overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col justify-between ${cardBg}`}>
-                      <div className={`h-16 bg-gradient-to-r ${theme.grad} p-3 flex items-start justify-between`}>
-                        <span className="text-[10px] font-bold bg-white/95 text-slate-800 px-2.5 py-0.5 rounded-full">{b.category || 'Kuaför & Berber'}</span>
-                        <button onClick={() => toggleFavorite(b.id)} className="p-1.5 rounded-full bg-white/90">
-                          <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-500'}`} />
-                        </button>
-                      </div>
-                      <div className="p-4 -mt-7 space-y-3">
-                        <BrandLogo size="md" />
-                        <div>
-                          <div className="flex justify-between items-center">
-                            <h2 className="font-black text-base truncate">{b.business_name}</h2>
-                            {rating && <span className="text-[11px] font-bold text-amber-500">★ {rating.avg}</span>}
-                          </div>
-                          {b.city && <p className={`text-xs flex items-center gap-1 ${mutedText}`}><MapPin className="w-3 h-3 text-rose-500" /> {b.city}</p>}
-                        </div>
-                        {b.description && <p className={`text-xs line-clamp-2 ${mutedText}`}>{b.description}</p>}
-                        <div className="flex justify-between text-xs pt-2 border-t border-slate-200/20">
-                          <span className={mutedText}>Kapora:</span>
-                          <span className="font-bold text-amber-600">{b.iban ? `${b.deposit_price ?? 150} ₺` : 'Ön Ödemesiz'}</span>
-                        </div>
-                        <button onClick={() => openShopForCustomer(b)} className={`w-full text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}>
-                          Müsait Saatleri Gör
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-
-          {custTab === 'my_appts' && (
-            <div className={`p-5 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h2 className="font-bold">Aldığım Randevular</h2>
-              {myAppointments.length === 0 ? (
-                <p className={`text-xs ${mutedText}`}>Henüz randevunuz yok.</p>
-              ) : (
-                myAppointments.map((a) => {
-                  const shop = marketBusinesses.find((b) => b.id === a.user_id)
-                  const isDone = a.status === 'completed'
-                  const reviewed = allReviews.some((r) => r.appointment_id === a.id)
-                  return (
-                    <div key={a.id} className="p-4 rounded-2xl border border-slate-200/40 flex flex-wrap justify-between items-center gap-3">
-                      <div>
-                        <p className="font-bold text-sm">
-                          {shop?.business_name || 'İşletme'}
-                          <span className={`ml-2 text-[10px] px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-500/20 text-emerald-500' : a.status === 'cancelled' ? 'bg-rose-500/20 text-rose-500' : 'bg-amber-500/20 text-amber-500'}`}>
-                            {isDone ? 'Onaylandı' : a.status === 'cancelled' ? 'İptal/Gelmedi' : 'Bekliyor'}
-                          </span>
-                        </p>
-                        <p className={`text-xs ${mutedText}`}>{formatDateTR(a.appt_date)} {a.appt_time} • {a.service_name} • {Number(a.price).toLocaleString('tr-TR')} ₺</p>
-                      </div>
-                      <div className="flex gap-2">
-                        {a.status === 'pending' && (
-                          <button onClick={() => handleCancelCustomerAppointment(a.id)} className="px-3 py-1.5 rounded-xl border border-rose-300 text-rose-500 text-xs font-bold">
-                            İptal Et
-                          </button>
-                        )}
-                        {isDone && !reviewed && (
-                          <button onClick={() => setReviewAppt(a)} className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold">
-                            ⭐ Puan Ver
-                          </button>
-                        )}
-                        {reviewed && (
-                          <span className="text-[11px] font-bold text-emerald-500 flex items-center gap-1">
-                            <CheckCircle className="w-3.5 h-3.5" /> Puanlandı
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          )}
+          <Marketplace
+            theme={theme}
+            darkMode={darkMode}
+            cardBg={cardBg}
+            inputBg={inputBg}
+            mutedText={mutedText}
+            marketBusinesses={marketBusinesses}
+            marketSearch={marketSearch}
+            setMarketSearch={setMarketSearch}
+            marketCat={marketCat}
+            setMarketCat={setMarketCat}
+            marketSort={marketSort}
+            setMarketSort={setMarketSort}
+            favorites={favorites}
+            toggleFavorite={toggleFavorite}
+            getBizRating={getBizRating}
+            openShopForCustomer={openShopForCustomer}
+            selectedBiz={selectedBiz}
+            setSelectedBiz={setSelectedBiz}
+            pubServices={pubServices}
+            bookedSlots={bookedSlots}
+            pubDate={pubDate}
+            setPubDate={setPubDate}
+            pubTime={pubTime}
+            setPubTime={setPubTime}
+            pubName={pubName}
+            setPubName={setPubName}
+            pubPhone={pubPhone}
+            setPubPhone={setPubPhone}
+            pubNote={pubNote}
+            setPubNote={setPubNote}
+            pubSuccess={pubSuccess}
+            setPubSuccess={setPubSuccess}
+            handlePublicBooking={handlePublicBooking}
+            myAppointments={myAppointments}
+            handleCancelCustomerAppointment={handleCancelCustomerAppointment}
+            setReviewAppt={setReviewAppt}
+            allReviews={allReviews}
+            userEmail={session.user.email}
+          />
         </main>
-
-        {reviewAppt && (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-            <div className="max-w-sm w-full bg-white text-slate-800 rounded-3xl p-6 space-y-4">
-              <h3 className="font-bold">Hizmeti Değerlendirin</h3>
-              <form onSubmit={handleSubmitReview} className="space-y-3">
-                <div className="flex justify-center gap-2">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" onClick={() => setReviewRating(n)}>
-                      <Star className={`w-8 h-8 ${n <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
-                    </button>
-                  ))}
-                </div>
-                <textarea rows={3} placeholder="Yorumunuz..." value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} className="w-full p-3 rounded-xl border text-xs" />
-                <div className="flex gap-2">
-                  <button type="submit" className={`flex-1 text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}>Gönder</button>
-                  <button type="button" onClick={() => setReviewAppt(null)} className="px-4 bg-slate-100 rounded-xl text-xs">Vazgeç</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
         {updateBanner}
       </div>
     )
   }
 
-  // İŞLETME ONAY KİLİDİ
+  // 5. İŞLETME ONAY KİLİDİ
   if (business && !checkSubscriptionValid(business)) {
     const waText = `Merhaba, KolayRandevu Pro aktivasyonu için yazıyorum. İşletme: ${business.business_name}, E-posta: ${session.user.email}`
     return (
@@ -1347,10 +865,18 @@ export default function App() {
         <div className="max-w-md w-full bg-white rounded-3xl border shadow-xl p-8 text-center space-y-4">
           <Lock className="w-12 h-12 text-amber-500 mx-auto" />
           <h1 className="text-xl font-bold">{business.is_active ? 'Abonelik Süresi Doldu' : 'Onay Bekliyor'}</h1>
-          <a href={`https://wa.me/${formatPhoneForWA(ADMIN_WHATSAPP)}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold py-3 rounded-xl text-sm">
+          <a
+            href={`https://wa.me/${formatPhoneForWA(ADMIN_WHATSAPP)}?text=${encodeURIComponent(waText)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold py-3 rounded-xl text-sm"
+          >
             <MessageCircle className="w-4 h-4" /> WhatsApp Aktivasyon
           </a>
-          <button onClick={() => detectRoleAndLoad(session.user)} className="w-full bg-indigo-50 text-indigo-700 font-semibold py-2.5 rounded-xl text-xs flex justify-center gap-1">
+          <button
+            onClick={() => detectRoleAndLoad(session.user)}
+            className="w-full bg-indigo-50 text-indigo-700 font-semibold py-2.5 rounded-xl text-xs flex justify-center gap-1"
+          >
             <RefreshCw className="w-3.5 h-3.5" /> Kontrol Et
           </button>
           <button onClick={() => supabase.auth.signOut()} className="text-xs text-slate-500">Çıkış Yap</button>
@@ -1360,6 +886,7 @@ export default function App() {
     )
   }
 
+  // 6. TRENDYOL PARTNER İŞLETME PANELİ (MODERN YÖNETİM)
   const navItems = [
     { id: 'overview', label: 'Genel Bakış', icon: BarChart3 },
     { id: 'appointments', label: 'Randevular', icon: Calendar },
@@ -1370,6 +897,7 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col md:flex-row transition-colors ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
+      {/* SOL KENAR MENÜSÜ */}
       <aside className={`hidden md:flex w-64 shrink-0 flex-col justify-between border-r p-5 sticky top-0 h-screen ${darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
         <div className="space-y-6">
           <div className="flex items-center gap-3">
@@ -1383,7 +911,13 @@ export default function App() {
             {navItems.map((it) => {
               const I = it.icon
               return (
-                <button key={it.id} onClick={() => setActiveTab(it.id)} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${activeTab === it.id ? `${theme.btn} text-white shadow-md` : mutedText}`}>
+                <button
+                  key={it.id}
+                  onClick={() => setActiveTab(it.id)}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
+                    activeTab === it.id ? `${theme.btn} text-white shadow-md` : mutedText
+                  }`}
+                >
                   <I className="w-4 h-4" />
                   {it.label}
                 </button>
@@ -1393,21 +927,36 @@ export default function App() {
         </div>
 
         <div className="space-y-2 pt-4 border-t border-slate-200/20">
-          <button onClick={() => setQrModal(true)} className={`w-full py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 ${theme.btn}`}>
+          <button
+            onClick={() => setQrModal(true)}
+            className={`w-full py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 transition ${theme.btn}`}
+          >
             <QrCode className="w-3.5 h-3.5" /> Müşteri QR Kodu
           </button>
-          <button onClick={() => { navigator.clipboard.writeText(bookingLink); alert('Link kopyalandı:\n' + bookingLink) }} className={`w-full py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 ${theme.soft}`}>
+          <button
+            onClick={() => { navigator.clipboard.writeText(bookingLink); alert('Link kopyalandı:\n' + bookingLink) }}
+            className={`w-full py-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${theme.soft}`}
+          >
             <Share2 className="w-3.5 h-3.5" /> Linki Kopyala
           </button>
-          <button onClick={cycleTheme} className="w-full py-2 rounded-xl border border-slate-300/30 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <button
+            onClick={cycleTheme}
+            className="w-full py-2 rounded-xl border border-slate-300/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+          >
             <Palette className="w-3.5 h-3.5" /> {theme.name}
           </button>
           <div className="flex gap-2">
-            <button onClick={() => setDarkMode(!darkMode)} className="flex-1 py-2 rounded-xl border border-slate-300/30 text-xs flex justify-center gap-1">
+            <button
+              onClick={() => setDarkMode(!darkMode)}
+              className="flex-1 py-2 rounded-xl border border-slate-300/30 text-xs flex justify-center gap-1"
+            >
               {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
               {darkMode ? 'Açık' : 'Koyu'}
             </button>
-            <button onClick={() => supabase.auth.signOut()} className="flex-1 py-2 rounded-xl border border-rose-300/40 text-rose-500 text-xs flex justify-center gap-1">
+            <button
+              onClick={() => supabase.auth.signOut()}
+              className="flex-1 py-2 rounded-xl border border-rose-300/40 text-rose-500 text-xs flex justify-center gap-1"
+            >
               <LogOut className="w-3.5 h-3.5" /> Çıkış
             </button>
           </div>
@@ -1415,6 +964,7 @@ export default function App() {
         </div>
       </aside>
 
+      {/* MOBİL ÜST MENÜ */}
       <header className={`md:hidden border-b p-3 flex items-center justify-between sticky top-0 z-10 ${cardBg}`}>
         <div className="flex items-center gap-2">
           <BrandLogo size="md" />
@@ -1428,277 +978,90 @@ export default function App() {
         </div>
       </header>
 
+      {/* ANA İÇERİK */}
       <main className="flex-1 p-4 sm:p-8 max-w-6xl mx-auto w-full space-y-6 pb-24 md:pb-8">
         {loadingData && <p className="text-xs opacity-60">Senkronize ediliyor...</p>}
 
-        {activeTab === 'overview' && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap justify-between items-center gap-3">
-              <h2 className="text-xl font-black">Genel Bakış & Raporlar</h2>
-              <button onClick={exportAppointmentsCSV} className="flex items-center gap-1.5 bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
-                <FileSpreadsheet className="w-4 h-4" /> Excel (CSV) İndir
-              </button>
-            </div>
-
-            {nextUpcomingAppt && (
-              <div className={`bg-gradient-to-r ${theme.grad} text-white p-5 rounded-3xl shadow-lg flex flex-wrap justify-between items-center gap-3`}>
-                <div>
-                  <span className="text-[10px] font-bold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">⏰ Sıradaki Randevun</span>
-                  <h3 className="text-lg font-black mt-1">{nextUpcomingAppt.client_name} • {nextUpcomingAppt.service_name}</h3>
-                  <p className="text-xs text-white/85">{formatDateTR(nextUpcomingAppt.appt_date)} — {nextUpcomingAppt.appt_time} • {Number(nextUpcomingAppt.price).toLocaleString('tr-TR')} ₺</p>
-                </div>
-                <button onClick={() => sendWhatsAppReminder(nextUpcomingAppt)} className="bg-white text-slate-900 font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5">
-                  <MessageCircle className="w-4 h-4 text-emerald-600" /> Hatırlat
-                </button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className={`p-5 rounded-2xl border ${cardBg}`}><p className={`text-xs ${mutedText}`}>Bugün</p><p className="text-3xl font-black mt-1">{stats.todayCount}</p></div>
-              <div className={`p-5 rounded-2xl border ${cardBg}`}><p className={`text-xs ${mutedText}`}>Bekleyen</p><p className="text-3xl font-black text-amber-500 mt-1">{stats.pendingCount}</p></div>
-              <div className={`p-5 rounded-2xl border ${cardBg}`}><p className={`text-xs ${mutedText}`}>Toplam Ciro</p><p className="text-3xl font-black text-emerald-500 mt-1">{stats.revenue.toLocaleString('tr-TR')} ₺</p></div>
-              <div className={`p-5 rounded-2xl border ${cardBg}`}><p className={`text-xs ${mutedText}`}>En Popüler</p><p className={`text-lg font-black mt-2 truncate ${theme.accent}`}>{stats.topService}</p></div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className={`p-6 rounded-3xl border space-y-4 ${cardBg}`}>
-                <h3 className="text-sm font-bold flex items-center gap-2"><TrendingUp className={`w-4 h-4 ${theme.accent}`} /> Son 7 Günlük Kazanç</h3>
-                <div className="grid grid-cols-7 gap-2 items-end h-40">
-                  {last7DaysChart.map((d) => (
-                    <div key={d.iso} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span className="text-[10px] font-bold opacity-70">{d.total > 0 ? `${d.total}₺` : ''}</span>
-                      <div className="w-full max-w-[38px] bg-slate-500/15 rounded-xl h-24 flex items-end overflow-hidden">
-                        <div style={{ height: `${Math.max(d.pct, d.total > 0 ? 12 : 4)}%` }} className={`w-full bg-gradient-to-t ${theme.bar} rounded-xl`} />
-                      </div>
-                      <span className={`text-[10px] ${mutedText}`}>{d.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className={`p-6 rounded-3xl border space-y-4 ${cardBg}`}>
-                <h3 className="text-sm font-bold flex items-center gap-2"><Scissors className={`w-4 h-4 ${theme.accent}`} /> Hizmet Bazlı Gelir Dağılımı</h3>
-                {stats.serviceBreakdown.length === 0 ? (
-                  <p className={`text-xs ${mutedText}`}>Onaylanan işlem oldukça burada görünecek.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {stats.serviceBreakdown.map((item) => (
-                      <div key={item.name} className="space-y-1">
-                        <div className="flex justify-between text-xs font-bold">
-                          <span>{item.name}</span>
-                          <span>{item.total.toLocaleString('tr-TR')} ₺ (%{item.pct})</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-slate-500/15 rounded-full overflow-hidden">
-                          <div style={{ width: `${item.pct}%` }} className={`h-full bg-gradient-to-r ${theme.bar} rounded-full`} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'appointments' && (
-          <div className="space-y-5">
-            {/* 7 GÜNLÜK MİNİ TAKVİM ŞERİDİ */}
-            <div className={`p-3 rounded-2xl border flex gap-2 overflow-x-auto ${cardBg}`}>
-              <button
-                onClick={() => setSelectedDayPill('')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${selectedDayPill === '' ? `${theme.btn} text-white` : 'bg-slate-500/10'}`}
-              >
-                Tüm Günler
-              </button>
-              {next7DaysPills.map((d) => (
-                <button
-                  key={d.iso}
-                  onClick={() => setSelectedDayPill(d.iso)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 ${selectedDayPill === d.iso ? `${theme.btn} text-white` : 'bg-slate-500/10'}`}
-                >
-                  <span>{d.label}</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-black/15 text-[10px]">{d.count}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <section className={`lg:col-span-4 p-5 rounded-3xl border ${cardBg}`}>
-                <h2 className="font-bold mb-4">Yeni Randevu Ekle</h2>
-                <form onSubmit={handleAddAppointment} className="space-y-3">
-                  {services.length > 0 && (
-                    <select defaultValue="" onChange={(e) => { const s = services.find((x) => x.id === e.target.value); if (s) { setServiceName(s.name); setPrice(String(s.price)) } }} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`}>
-                      <option value="">-- Hizmet Seç --</option>
-                      {services.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.price} ₺)</option>)}
-                    </select>
-                  )}
-                  <input type="text" required placeholder="Müşteri Adı" value={clientName} onChange={(e) => setClientName(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                  <input type="tel" required placeholder="05XXXXXXXXX" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="text" required placeholder="İşlem" value={serviceName} onChange={(e) => setServiceName(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                    <input type="number" required min="0" placeholder="Ücret (₺)" value={price} onChange={(e) => setPrice(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="date" required value={apptDate} onChange={(e) => setApptDate(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                    <input type="time" required value={apptTime} onChange={(e) => setApptTime(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {['09:30', '10:30', '11:30', '13:00', '14:00', '15:30', '17:00', '18:30'].map((t) => (
-                      <button key={t} type="button" onClick={() => setApptTime(t)} className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${apptTime === t ? `${theme.btn} text-white border-transparent` : 'border-slate-300/30'}`}>
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                  <input type="text" placeholder="Not (İsteğe bağlı)" value={clientNote} onChange={(e) => setClientNote(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                  <button type="submit" className={`w-full text-white font-bold py-2.5 rounded-xl text-xs flex justify-center gap-1 ${theme.btn}`}>
-                    <Plus className="w-4 h-4" /> Kaydet
-                  </button>
-                </form>
-              </section>
-
-              <section className={`lg:col-span-8 p-5 rounded-3xl border space-y-4 ${cardBg}`}>
-                <div className="flex flex-wrap justify-between gap-2">
-                  <h2 className="font-bold">Randevu Listesi</h2>
-                  <input type="text" placeholder="Ara..." value={search} onChange={(e) => setSearch(e.target.value)} className={`px-3 py-1.5 rounded-lg border text-xs ${inputBg}`} />
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[['all', 'Tümü'], ['today', 'Bugün'], ['tomorrow', 'Yarın'], ['pending', 'Bekleyen'], ['completed', 'Onaylı'], ['cancelled', 'Gelmedi']].map(([k, l]) => (
-                    <button key={k} onClick={() => setFilterStatus(k)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filterStatus === k ? `${theme.btn} text-white` : 'bg-slate-500/10'}`}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-                <div className="space-y-3">
-                  {filteredAppointments.length === 0 ? (
-                    <p className={`text-center py-8 text-xs ${mutedText}`}>Randevu yok.</p>
-                  ) : (
-                    filteredAppointments.map((a) => {
-                      const isDone = a.status === 'completed'
-                      const isCan = a.status === 'cancelled'
-                      return (
-                        <div key={a.id} className="p-4 rounded-2xl border border-slate-200/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="space-y-1">
-                            <p className={`font-bold ${isDone || isCan ? 'line-through opacity-60' : ''}`}>
-                              {a.client_name}
-                              <span className={`ml-2 text-[10px] px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-500/20 text-emerald-500' : isCan ? 'bg-rose-500/20 text-rose-500' : 'bg-amber-500/20 text-amber-500'}`}>
-                                {isDone ? 'Onaylandı' : isCan ? 'Gelmedi' : 'Bekliyor'}
-                              </span>
-                            </p>
-                            <p className={`text-xs ${mutedText}`}>
-                              {formatDateTR(a.appt_date)} • {a.appt_time} • {a.service_name} • <span className="font-bold text-emerald-500">{Number(a.price).toLocaleString('tr-TR')} ₺</span> • {a.client_phone}
-                            </p>
-                            {a.notes && <p className="text-[11px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-lg inline-block">Not: {a.notes}</p>}
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <button onClick={() => sendWhatsAppReceipt(a)} className={`px-2.5 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-1 ${theme.btn}`}><FileText className="w-3.5 h-3.5" /> Fiş</button>
-                            <button onClick={() => sendWhatsAppReminder(a)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5" /> Hatırlat</button>
-                            <button onClick={() => setEditAppt({ ...a })} className="p-1.5 rounded-lg border border-slate-300/40" title="Düzenle"><Pencil className="w-3.5 h-3.5" /></button>
-                            <button onClick={() => updateApptStatus(a, isDone ? 'pending' : 'completed')} className="px-2.5 py-1.5 rounded-lg border border-slate-300/40 text-xs font-bold flex items-center gap-1">
-                              {isDone ? <RotateCcw className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />} {isDone ? 'Geri' : 'Onayla'}
-                            </button>
-                            {a.status === 'pending' && (
-                              <button onClick={() => updateApptStatus(a, 'cancelled')} className="px-2.5 py-1.5 rounded-lg border border-amber-300 text-amber-600 text-xs font-bold flex items-center gap-1">
-                                <X className="w-3.5 h-3.5" /> Gelmedi
-                              </button>
-                            )}
-                            <button onClick={() => deleteAppointment(a.id)} className="p-1.5 text-rose-500"><Trash2 className="w-4 h-4" /></button>
-                          </div>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              </section>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'services' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <form onSubmit={handleAddService} className={`lg:col-span-4 p-5 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h2 className="font-bold">Yeni Hizmet Ekle</h2>
-              <input type="text" required placeholder="Hizmet Adı" value={newSvcName} onChange={(e) => setNewSvcName(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-              <div className="grid grid-cols-2 gap-2">
-                <input type="number" required min="0" placeholder="Fiyat (₺)" value={newSvcPrice} onChange={(e) => setNewSvcPrice(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-                <input type="number" required min="5" placeholder="Süre (dk)" value={newSvcDuration} onChange={(e) => setNewSvcDuration(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} />
-              </div>
-              <button type="submit" className={`w-full text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}>+ Kaydet</button>
-            </form>
-            <div className={`lg:col-span-8 p-5 rounded-3xl border grid grid-cols-1 sm:grid-cols-2 gap-3 ${cardBg}`}>
-              {services.length === 0 ? <p className={`text-xs ${mutedText}`}>Henüz hizmet yok.</p> : services.map((s) => (
-                <div key={s.id} className="p-4 rounded-2xl border border-slate-200/40 flex justify-between items-center">
-                  <div>
-                    <p className="font-bold text-sm">{s.name}</p>
-                    <p className={`text-xs ${mutedText}`}>{Number(s.price).toLocaleString('tr-TR')} ₺ • {s.duration_min} dk</p>
-                  </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => setEditSvc({ ...s })} className="p-1.5 opacity-70 hover:opacity-100"><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => deleteService(s.id)} className="text-rose-500 p-1.5"><Trash2 className="w-4 h-4" /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'recall' && (
-          <section className={`p-5 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h2 className="font-bold">Müşteri Geri Çağırma & Güvenilirlik</h2>
-            {customersSummary.length === 0 ? <p className={`text-xs ${mutedText}`}>Henüz müşteri yok.</p> : customersSummary.map((c) => (
-              <div key={c.key} className="p-4 rounded-2xl border border-slate-200/40 flex flex-wrap justify-between items-center gap-3">
-                <div>
-                  <p className="font-bold">
-                    {c.name}
-                    <span className={`ml-2 text-[10px] px-2 py-0.5 rounded-full ${c.daysSince >= 30 ? 'bg-rose-500/20 text-rose-500' : 'bg-indigo-500/15 text-indigo-400'}`}>
-                      {c.daysSince === 0 ? 'Bugün' : `${c.daysSince} gün`}
-                    </span>
-                    {c.noShows > 0 && (
-                      <span className="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600 font-bold">
-                        ⚠️ {c.noShows} gelmedi
-                      </span>
-                    )}
-                  </p>
-                  <p className={`text-xs ${mutedText}`}>{c.phone} • {c.visits} ziyaret • {c.totalSpent.toLocaleString('tr-TR')} ₺</p>
-                </div>
-                <button onClick={() => sendWhatsAppRecall(c)} className={`px-3 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1 ${theme.btn}`}>
-                  <MessageCircle className="w-3.5 h-3.5" /> Davet Et
-                </button>
-              </div>
-            ))}
-          </section>
-        )}
-
-        {activeTab === 'settings' && (
-          <form onSubmit={handleSaveSettings} className={`max-w-xl p-6 rounded-3xl border space-y-3 ${cardBg}`}>
-            <h2 className="font-bold flex items-center gap-2"><Building2 className={`w-5 h-5 ${theme.accent}`} /> İşletme Vitrin, Saatler & IBAN</h2>
-            <input type="text" required placeholder="İşletme Adı" value={formBizName} onChange={(e) => setFormBizName(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`} />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="text" placeholder="İl / İlçe" value={formCity} onChange={(e) => setFormCity(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`} />
-              <select value={formCategory} onChange={(e) => setFormCategory(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`}>
-                {CATEGORIES.filter((c) => c !== 'Tümü' && c !== '❤️ Favoriler').map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="tel" placeholder="WhatsApp Tel (05XX...)" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`} />
-              <input type="text" placeholder="Kısa Tanıtım" value={formDesc} onChange={(e) => setFormDesc(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`} />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div><label className={`text-[10px] ${mutedText}`}>Açılış</label><input type="time" value={formWorkStart} onChange={(e) => setFormWorkStart(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} /></div>
-              <div><label className={`text-[10px] ${mutedText}`}>Kapanış</label><input type="time" value={formWorkEnd} onChange={(e) => setFormWorkEnd(e.target.value)} className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`} /></div>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {DAY_LABELS.map((d) => (
-                <button key={d.id} type="button" onClick={() => setFormClosedDays((p) => p.includes(d.id) ? p.filter((x) => x !== d.id) : [...p, d.id])} className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${formClosedDays.includes(d.id) ? 'bg-rose-600 text-white border-rose-600' : 'border-slate-300/40'}`}>
-                  {d.short}{formClosedDays.includes(d.id) ? ' ✕' : ''}
-                </button>
-              ))}
-            </div>
-            <input type="text" placeholder="IBAN Hesap Sahibi" value={formIbanName} onChange={(e) => setFormIbanName(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`} />
-            <input type="text" placeholder="IBAN (TR...)" value={formIban} onChange={(e) => setFormIban(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs font-mono ${inputBg}`} />
-            <input type="number" min="0" placeholder="Kapora (₺)" value={formDeposit} onChange={(e) => setFormDeposit(e.target.value)} className={`w-full px-3.5 py-2 rounded-xl border text-xs ${inputBg}`} />
-            <button type="submit" className={`w-full text-white font-bold py-3 rounded-xl text-xs ${theme.btn}`}>Ayarları Kaydet</button>
-          </form>
-        )}
+        <PartnerDashboard
+          theme={theme}
+          darkMode={darkMode}
+          cardBg={cardBg}
+          inputBg={inputBg}
+          mutedText={mutedText}
+          business={business}
+          setBusiness={setBusiness}
+          services={services}
+          setServices={setServices}
+          appointments={appointments}
+          setAppointments={setAppointments}
+          allReviews={allReviews}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          session={session}
+          bookingLink={bookingLink}
+          setQrModal={setQrModal}
+          handleAddAppointment={handleAddAppointment}
+          clientName={clientName}
+          setClientName={setClientName}
+          clientPhone={clientPhone}
+          setClientPhone={setClientPhone}
+          serviceName={serviceName}
+          setServiceName={setServiceName}
+          price={price}
+          setPrice={setPrice}
+          apptDate={apptDate}
+          setApptDate={setApptDate}
+          apptTime={apptTime}
+          setApptTime={setApptTime}
+          clientNote={clientNote}
+          setClientNote={setClientNote}
+          search={search}
+          setSearch={setSearch}
+          filterStatus={filterStatus}
+          setFilterStatus={setFilterStatus}
+          updateApptStatus={updateApptStatus}
+          deleteAppointment={deleteAppointment}
+          sendWhatsAppReminder={sendWhatsAppReminder}
+          sendWhatsAppReceipt={sendWhatsAppReceipt}
+          sendWhatsAppRecall={sendWhatsAppRecall}
+          handleAddService={handleAddService}
+          newSvcName={newSvcName}
+          setNewSvcName={setNewSvcName}
+          newSvcPrice={newSvcPrice}
+          setNewSvcPrice={setNewSvcPrice}
+          newSvcDuration={newSvcDuration}
+          setNewSvcDuration={setNewSvcDuration}
+          deleteService={deleteService}
+          handleSaveSettings={handleSaveSettings}
+          formBizName={formBizName}
+          setFormBizName={setFormBizName}
+          formCity={formCity}
+          setFormCity={setFormCity}
+          formCategory={formCategory}
+          setFormCategory={setFormCategory}
+          formDesc={formDesc}
+          setFormDesc={setFormDesc}
+          formPhone={formPhone}
+          setFormPhone={setFormPhone}
+          formIban={formIban}
+          setFormIban={setFormIban}
+          formIbanName={formIbanName}
+          setFormIbanName={setFormIbanName}
+          formDeposit={formDeposit}
+          setFormDeposit={setFormDeposit}
+          formWorkStart={formWorkStart}
+          setFormWorkStart={setFormWorkStart}
+          formWorkEnd={formWorkEnd}
+          setFormWorkEnd={setFormWorkEnd}
+          formClosedDays={formClosedDays}
+          toggleClosedDay={toggleClosedDay}
+          editAppt={editAppt}
+          setEditAppt={setEditAppt}
+          handleSaveEditAppt={handleSaveEditAppt}
+          editSvc={editSvc}
+          setEditSvc={setEditSvc}
+          handleSaveEditSvc={handleSaveEditSvc}
+        />
       </main>
 
       {/* QR KOD MODALI */}
@@ -1706,73 +1069,46 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="max-w-sm w-full bg-white text-slate-900 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
             <h3 className="text-lg font-black">{business?.business_name}</h3>
-            <p className="text-xs text-slate-500">Bu QR kodu yazdırıp dükkan aynanıza veya camınıza yapıştırın; müşterileriniz kamerayı okutup anında randevu alsın!</p>
+            <p className="text-xs text-slate-500">
+              Bu QR kodu yazdırıp dükkan aynanıza veya camınıza yapıştırın; müşterileriniz kamerayı okutup anında çoklu sepetle randevu alsın!
+            </p>
             <img
               src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(bookingLink)}`}
               alt="Online Randevu QR Kodu"
               className="mx-auto rounded-2xl border border-slate-200 p-2 bg-white"
             />
             <div className="flex gap-2">
-              <button onClick={() => { navigator.clipboard.writeText(bookingLink); alert('Link kopyalandı!') }} className={`flex-1 text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}>Linki Kopyala</button>
-              <button onClick={() => setQrModal(false)} className="px-4 bg-slate-100 rounded-xl text-xs font-bold">Kapat</button>
+              <button
+                onClick={() => { navigator.clipboard.writeText(bookingLink); alert('Link kopyalandı!') }}
+                className={`flex-1 text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}
+              >
+                Linki Kopyala
+              </button>
+              <button onClick={() => setQrModal(false)} className="px-4 bg-slate-100 rounded-xl text-xs font-bold">
+                Kapat
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* RANDEVU DÜZENLE MODALI */}
-      {editAppt && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
-          <form onSubmit={handleSaveEditAppt} className="max-w-md w-full bg-white text-slate-900 rounded-3xl p-6 space-y-3 shadow-2xl">
-            <h3 className="font-bold">Randevuyu Düzenle</h3>
-            <input type="text" required value={editAppt.client_name} onChange={(e) => setEditAppt({ ...editAppt, client_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <input type="tel" required value={editAppt.client_phone} onChange={(e) => setEditAppt({ ...editAppt, client_phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="text" required value={editAppt.service_name} onChange={(e) => setEditAppt({ ...editAppt, service_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-              <input type="number" required value={editAppt.price} onChange={(e) => setEditAppt({ ...editAppt, price: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="date" required value={editAppt.appt_date} onChange={(e) => setEditAppt({ ...editAppt, appt_date: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-              <input type="time" required value={editAppt.appt_time} onChange={(e) => setEditAppt({ ...editAppt, appt_time: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            </div>
-            <input type="text" placeholder="Not" value={editAppt.notes || ''} onChange={(e) => setEditAppt({ ...editAppt, notes: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <div className="flex gap-2">
-              <button type="submit" className={`flex-1 text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}>Kaydet</button>
-              <button type="button" onClick={() => setEditAppt(null)} className="px-4 bg-slate-100 rounded-xl text-xs font-bold">Vazgeç</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* HİZMET DÜZENLE MODALI */}
-      {editSvc && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
-          <form onSubmit={handleSaveEditSvc} className="max-w-sm w-full bg-white text-slate-900 rounded-3xl p-6 space-y-3 shadow-2xl">
-            <h3 className="font-bold">Hizmeti Düzenle</h3>
-            <input type="text" required value={editSvc.name} onChange={(e) => setEditSvc({ ...editSvc, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="number" required min="0" value={editSvc.price} onChange={(e) => setEditSvc({ ...editSvc, price: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-              <input type="number" required min="5" value={editSvc.duration_min} onChange={(e) => setEditSvc({ ...editSvc, duration_min: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-xs" />
-            </div>
-            <div className="flex gap-2">
-              <button type="submit" className={`flex-1 text-white font-bold py-2.5 rounded-xl text-xs ${theme.btn}`}>Kaydet</button>
-              <button type="button" onClick={() => setEditSvc(null)} className="px-4 bg-slate-100 rounded-xl text-xs font-bold">Vazgeç</button>
-            </div>
-          </form>
-        </div>
-      )}
-
+      {/* MOBİL ALT MENÜ */}
       <nav className={`md:hidden fixed bottom-0 left-0 right-0 border-t flex justify-around py-2 z-20 ${cardBg}`}>
         {navItems.map((it) => {
           const I = it.icon
           return (
-            <button key={it.id} onClick={() => setActiveTab(it.id)} className={`flex flex-col items-center gap-0.5 text-[10px] font-bold ${activeTab === it.id ? theme.accent : mutedText}`}>
+            <button
+              key={it.id}
+              onClick={() => setActiveTab(it.id)}
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-bold ${activeTab === it.id ? theme.accent : mutedText}`}
+            >
               <I className="w-4 h-4" />
               {it.label.split(' ')[0]}
             </button>
           )
         })}
       </nav>
+
       {updateBanner}
     </div>
   )
