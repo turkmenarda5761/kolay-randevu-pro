@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase, isConfigured } from './supabaseClient'
+import { Capacitor } from '@capacitor/core'
+import { App as CapApp } from '@capacitor/app'
+import { Browser } from '@capacitor/browser'
 import {
   Calendar, Clock, Check, MessageCircle, Trash2, LogOut,
   Plus, Scissors, Users, TrendingUp, AlertCircle,
@@ -26,9 +29,9 @@ function BrandLogo({ size = 'md' }) {
   const box = size === 'lg' ? 'w-20 h-20 rounded-3xl' : 'w-10 h-10 rounded-xl'
   const icon = size === 'lg' ? 'w-10 h-10' : 'w-5 h-5'
   return (
-    <div className={`${box} bg-gradient-to-tr from-violet-600 via-indigo-600 to-amber-400 p-[2px] shadow-lg shadow-indigo-500/20 relative shrink-0`}>
+    <div className={`${box} bg-gradient-to-tr from-violet-600 via-indigo-600 to-amber-400 p-[2px] shadow-xl shadow-indigo-500/25 relative shrink-0`}>
       <div className="w-full h-full bg-slate-950 rounded-[inherit] flex items-center justify-center text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/25 to-transparent" />
         <Scissors className={`${icon} -rotate-12 text-amber-400 relative z-10`} />
         <span className="absolute bottom-1 right-1.5 text-[9px] font-black tracking-widest text-indigo-300">PRO</span>
       </div>
@@ -126,7 +129,6 @@ export default function App() {
   const [formWorkEnd, setFormWorkEnd] = useState('19:00')
   const [formClosedDays, setFormClosedDays] = useState([])
 
-  // Güncelleme State'leri (Electron + APK)
   const [appVersion, setAppVersion] = useState(APP_VERSION)
   const [updateInfo, setUpdateInfo] = useState(null)
   const [apkUpdate, setApkUpdate] = useState(null)
@@ -145,7 +147,6 @@ export default function App() {
   const [newSvcPrice, setNewSvcPrice] = useState('')
   const [newSvcDuration, setNewSvcDuration] = useState('30')
 
-  // Müşteri Pazaryeri
   const [custTab, setCustTab] = useState('explore')
   const [marketBusinesses, setMarketBusinesses] = useState([])
   const [marketSearch, setMarketSearch] = useState('')
@@ -156,12 +157,10 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem('kr_favorites') || '[]') } catch { return [] }
   })
 
-  // Değerlendirme Modal
   const [reviewAppt, setReviewAppt] = useState(null)
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewComment, setReviewComment] = useState('')
 
-  // Public Booking State
   const [pubBusiness, setPubBusiness] = useState(null)
   const [pubServices, setPubServices] = useState([])
   const [bookedSlots, setBookedSlots] = useState([])
@@ -175,11 +174,11 @@ export default function App() {
   const [pubSuccess, setPubSuccess] = useState(false)
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 1200)
+    const timer = setTimeout(() => setShowSplash(false), 1800)
     return () => clearTimeout(timer)
   }, [])
 
-  // Electron & APK Güncelleme Kontrolü
+  // Electron & Android APK Güncelleme Kontrolü
   useEffect(() => {
     if (window.electronAPI) {
       window.electronAPI.getAppVersion().then((v) => setAppVersion(v)).catch(() => {})
@@ -197,6 +196,40 @@ export default function App() {
           }
         })
         .catch(() => {})
+    }
+  }, [])
+
+  // Android APK Deep Link Dinleyicisi (Google Girişinden Uygulamaya Dönüş)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    let listenerHandle = null
+    CapApp.addListener('appUrlOpen', async ({ url }) => {
+      if (!url || !url.startsWith('com.kolayrandevu.pro://login-callback')) return
+      await Browser.close().catch(() => {})
+
+      const hashPart = url.split('#')[1]
+      if (hashPart) {
+        const params = new URLSearchParams(hashPart)
+        const access_token = params.get('access_token')
+        const refresh_token = params.get('refresh_token')
+        if (access_token && refresh_token) {
+          await supabase.auth.setSession({ access_token, refresh_token })
+          return
+        }
+      }
+
+      const queryPart = url.split('?')[1]?.split('#')[0]
+      if (queryPart) {
+        const params = new URLSearchParams(queryPart)
+        const code = params.get('code')
+        if (code) {
+          await supabase.auth.exchangeCodeForSession(code)
+        }
+      }
+    }).then((h) => { listenerHandle = h })
+
+    return () => {
+      if (listenerHandle) listenerHandle.remove()
     }
   }, [])
 
@@ -495,6 +528,20 @@ export default function App() {
     setAuthMsg({ type: '', text: '' })
     localStorage.setItem('oauth_pending_role', authTab)
     localStorage.setItem('login_expected_role', authTab)
+
+    if (Capacitor.isNativePlatform()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: 'com.kolayrandevu.pro://login-callback',
+          skipBrowserRedirect: true,
+        },
+      })
+      if (error) { setAuthMsg({ type: 'error', text: error.message }); return }
+      if (data?.url) await Browser.open({ url: data.url })
+      return
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },
@@ -921,7 +968,6 @@ export default function App() {
           </form>
         )}
 
-        {/* MÜŞTERİ YORUMLARI */}
         {bizRating && bizRating.list.length > 0 && (
           <div className="pt-4 border-t border-slate-100 space-y-2.5">
             <h3 className="text-xs font-bold text-slate-700">Müşteri Yorumları ({bizRating.count})</h3>
@@ -942,23 +988,31 @@ export default function App() {
     )
   }
 
+  // SİNEMATİK AÇILIŞ ANİMASYONU (SPLASH SCREEN)
   if (showSplash && !publicUserId) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white select-none relative overflow-hidden">
-        <div className="absolute w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl animate-pulse -top-20 -left-20" />
-        <div className="absolute w-96 h-96 bg-amber-500/15 rounded-full blur-3xl animate-pulse -bottom-20 -right-20" />
-        <div className="relative z-10 flex flex-col items-center space-y-4">
-          <div className="animate-bounce"><BrandLogo size="lg" /></div>
-          <div className="text-center space-y-1">
-            <h1 className="text-3xl font-black tracking-wider bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent">
+        <div className="absolute w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-3xl animate-pulse -top-32 -left-32" />
+        <div className="absolute w-[500px] h-[500px] bg-amber-500/15 rounded-full blur-3xl animate-pulse -bottom-32 -right-32" />
+        <div className="relative z-10 flex flex-col items-center space-y-5">
+          <div className="relative">
+            <div className="absolute -inset-4 rounded-full bg-indigo-500/25 blur-xl animate-ping" />
+            <div className="relative animate-bounce">
+              <BrandLogo size="lg" />
+            </div>
+          </div>
+          <div className="text-center space-y-1.5">
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-100 to-amber-200 bg-clip-text text-transparent">
               KolayRandevu Pro
             </h1>
-            <p className="text-xs font-medium tracking-widest text-amber-400 uppercase">Randevu & Güzellik Pazaryeri</p>
+            <p className="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" /> Randevu & Güzellik Pazaryeri
+            </p>
           </div>
-          <div className="w-56 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-6 p-0.5 border border-slate-700">
-            <div className="h-full bg-gradient-to-r from-indigo-500 to-amber-400 rounded-full animate-pulse w-full" />
+          <div className="w-60 h-1.5 bg-slate-800/80 rounded-full overflow-hidden mt-4 p-[1px] border border-slate-700">
+            <div className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400 rounded-full animate-pulse w-full" />
           </div>
-          <span className="text-[10px] text-slate-500">Sürüm v{appVersion}</span>
+          <span className="text-[10px] font-semibold text-slate-500 tracking-wider">v{appVersion} Yükleniyor...</span>
         </div>
       </div>
     )
@@ -1052,7 +1106,6 @@ export default function App() {
     )
   }
 
-  // MÜŞTERİ PAZARYERİ
   if (userRole === 'customer') {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -1123,11 +1176,7 @@ export default function App() {
                             <span className="text-[10px] font-bold bg-white/95 text-indigo-700 px-2.5 py-1 rounded-full shadow-sm">
                               {b.category || 'Kuaför & Berber'}
                             </span>
-                            <button
-                              onClick={() => toggleFavorite(b.id)}
-                              className="p-1.5 rounded-full bg-white/90 hover:bg-white shadow-sm transition"
-                              title="Favorilere Ekle"
-                            >
+                            <button onClick={() => toggleFavorite(b.id)} className="p-1.5 rounded-full bg-white/90 hover:bg-white shadow-sm transition" title="Favorilere Ekle">
                               <Heart className={`w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-500'}`} />
                             </button>
                           </div>
@@ -1229,7 +1278,6 @@ export default function App() {
           )}
         </main>
 
-        {/* DEĞERLENDİRME MODAL */}
         {reviewAppt && (
           <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="max-w-sm w-full bg-white rounded-3xl p-6 shadow-2xl space-y-4">
@@ -1256,7 +1304,6 @@ export default function App() {
     )
   }
 
-  // İŞLETME ONAY KİLİDİ
   if (business && !checkSubscriptionValid(business)) {
     const isExpired = business.is_active && business.subscription_ends_at && new Date(business.subscription_ends_at) <= new Date()
     const waText = `Merhaba, KolayRandevu Pro aktivasyonu için yazıyorum. İşletme: ${business.business_name}, E-posta: ${session.user.email}`
@@ -1277,7 +1324,6 @@ export default function App() {
     )
   }
 
-  // MODERN SAAS İŞLETME PANELİ
   const navItems = [
     { id: 'overview', label: 'Genel Bakış', icon: BarChart3 },
     { id: 'appointments', label: 'Randevular', icon: Calendar },
