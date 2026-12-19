@@ -22,8 +22,11 @@
     "repo": "kolay-randevu-pro"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/browser": "^9.0.2",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@supabase/supabase-js": "^2.120.0",
     "electron-updater": "^6.3.9",
     "lucide-react": "^1.88.0",
